@@ -1,4 +1,4 @@
-# How Portal Transitions Work
+# How It Works
 
 PortalTransitions animates a view between two positions by rendering it on a transparent overlay window above your app's UI.
 

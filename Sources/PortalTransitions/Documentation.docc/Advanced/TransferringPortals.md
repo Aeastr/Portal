@@ -8,7 +8,7 @@ Consider a grid of photos. The user taps photo A, which opens a fullscreen carou
 
 ## The Solution
 
-Portal provides `transferActivePortal(from:to:)` on `CrossModel` to handle this scenario. When the user swipes to a new item in the detail view, you transfer the active portal state to the new item. The dismiss animation will then return to the correct grid position with the correct content.
+Portal provides `transferActivePortal(from:to:in:)` on `CrossModel` to handle this scenario. When the user swipes to a new item in the detail view, you transfer the active portal state to the new item. The dismiss animation will then return to the correct grid position with the correct content.
 
 ## Usage
 
@@ -36,7 +36,7 @@ When the user swipes to a new page, call `transferActivePortal` and update the b
 .onChange(of: currentIndex) { oldIndex, newIndex in
     let oldItem = items[oldIndex]
     let newItem = items[newIndex]
-    portalModel.transferActivePortal(fromItem: oldItem, toItem: newItem)
+    portalModel.transferActivePortal(fromItem: oldItem, toItem: newItem, in: namespace)
     portalItem = newItem
 }
 ```
@@ -50,29 +50,29 @@ Portal provides two versions of the transfer method:
 ### Item-Based (Recommended)
 
 ```swift
-func transferActivePortal<Item: Identifiable>(fromItem: Item, toItem: Item)
+func transferActivePortal<Item: Identifiable>(fromItem: Item, toItem: Item, in namespace: Namespace.ID)
 ```
 
 Use this when working with `Identifiable` items. It extracts the IDs automatically:
 
 ```swift
-portalModel.transferActivePortal(fromItem: oldItem, toItem: newItem)
+portalModel.transferActivePortal(fromItem: oldItem, toItem: newItem, in: namespace)
 ```
 
 ### ID-Based
 
 ```swift
-func transferActivePortal<ID: Hashable>(from fromID: ID, to toID: ID)
+func transferActivePortal<ID: Hashable>(from fromID: ID, to toID: ID, in namespace: Namespace.ID)
 ```
 
 Use this when working directly with IDs. Works with any `Hashable` type—strings, UUIDs, integers, etc.:
 
 ```swift
 // With string IDs
-portalModel.transferActivePortal(from: "panel1", to: "panel2")
+portalModel.transferActivePortal(from: "panel1", to: "panel2", in: namespace)
 
 // With item IDs directly
-portalModel.transferActivePortal(from: oldItem.id, to: newItem.id)
+portalModel.transferActivePortal(from: oldItem.id, to: newItem.id, in: namespace)
 ```
 
 ### Why Two Versions?
@@ -109,7 +109,7 @@ Use separate state for the sheet presentation and the portal animation. This pre
         portalItem: $portalItem
     )
 }
-.portalTransition(item: $portalItem) { item in
+.portalTransition(item: $portalItem, in: namespace) { item in
     GridItemView(item: item)
 }
 ```

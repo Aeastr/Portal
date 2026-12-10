@@ -15,13 +15,15 @@ public protocol AnimatedPortalLayer: View {
     associatedtype Content: View
     associatedtype AnimatedContent: View
 
-    var portalID: String { get }
+    var portalID: AnyHashable { get }
+    var namespace: Namespace.ID { get }
     @ViewBuilder var content: () -> Content { get }
     @ViewBuilder func animatedContent(isActive: Bool) -> AnimatedContent
 }
 ```
 
 - `portalID` - Must match the portal ID this layer belongs to
+- `namespace` - Must match the source and destination namespace
 - `content` - The base content to animate
 - `animatedContent(isActive:)` - Return the content with animations applied based on state
 
@@ -31,7 +33,8 @@ A simple scale effect during transition:
 
 ```swift
 struct ScalingLayer<Content: View>: AnimatedPortalLayer {
-    let portalID: String
+    let portalID: AnyHashable
+    let namespace: Namespace.ID
     @ViewBuilder let content: () -> Content
 
     @State private var scale: CGFloat = 1
@@ -54,20 +57,20 @@ Use your animated layer in both the source view and the `portalTransition` layer
 
 ```swift
 // Source view
-ScalingLayer(portalID: "hero") {
+ScalingLayer(portalID: "hero", namespace: namespace) {
     ItemContent()
 }
-.portal(id: "hero", .source)
+.portal(id: "hero", as: .source, in: namespace)
 
 // Destination view
-ScalingLayer(portalID: "hero") {
+ScalingLayer(portalID: "hero", namespace: namespace) {
     ItemContent()
 }
-.portal(id: "hero", .destination)
+.portal(id: "hero", as: .destination, in: namespace)
 
 // Transition
-.portalTransition(id: "hero", isActive: $showDetail) {
-    ScalingLayer(portalID: "hero") {
+.portalTransition(id: "hero", in: namespace, isActive: $showDetail) {
+    ScalingLayer(portalID: "hero", namespace: namespace) {
         ItemContent()
     }
 }
@@ -81,7 +84,8 @@ A more complex animation with a bounce:
 
 ```swift
 struct BouncingLayer<Content: View>: AnimatedPortalLayer {
-    let portalID: String
+    let portalID: AnyHashable
+    let namespace: Namespace.ID
     var peakScale: CGFloat = 1.1
     @ViewBuilder let content: () -> Content
 

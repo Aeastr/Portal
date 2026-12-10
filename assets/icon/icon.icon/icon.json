@@ -2,14 +2,25 @@
   "features" : [
     "refractivity"
   ],
-  "fill" : {
-    "automatic-gradient" : "display-p3:0.15215,0.59406,0.90862,1.00000"
-  },
+  "fill" : "system-light",
   "groups" : [
     {
       "blur-material" : 0.08,
       "layers" : [
         {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "gray:0.16611,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "extended-gray:1.00000,1.00000"
+              }
+            }
+          ],
           "glass" : true,
           "image-name" : "vga-kinetic-export2.png",
           "name" : "vga-kinetic-export2",
@@ -23,6 +34,19 @@
           }
         },
         {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "gray:0.16611,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "extended-gray:1.00000,1.00000"
+              }
+            }
+          ],
           "glass" : true,
           "image-name" : "vga-kinetic-export.png",
           "name" : "vga-kinetic-export",
@@ -47,30 +71,14 @@
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.6
+        "value" : 0.5
       }
     },
     {
       "blur-material" : null,
       "hidden" : false,
       "layers" : [
-        {
-          "fill" : {
-            "solid" : "extended-gray:1.00000,1.00000"
-          },
-          "glass" : false,
-          "hidden" : false,
-          "image-name" : "Grid.png",
-          "name" : "Grid",
-          "opacity" : 0.3,
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        }
+
       ],
       "lighting" : "individual",
       "shadow" : {

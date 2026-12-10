@@ -1,4 +1,4 @@
-# Basic Usage
+# Getting Started with Headers
 
 PortalHeaders creates scroll-based header transitions that smoothly flow into the navigation bar, similar to native iOS apps like Music and Photos.
 

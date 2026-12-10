@@ -4,7 +4,7 @@ First off, thank you for your interest in contributing to Portal! 🙏 Your help
 
 ## Code of Conduct
 
-Please read and follow the [Code of Conduct](./CODE_OF_CONDUCT.md). I’m committed to fostering an open, welcoming, and respectful community.
+Keep issues, reviews, and other project discussions respectful and welcoming.
 
 ## How to Report Issues
 
@@ -130,7 +130,7 @@ Portal also includes example targets rather than formal unit tests. To verify fu
 ## Documentation
 
 - **Wiki**: [View Wiki](https://github.com/Aeastr/Portal/wiki), update installation, usage, and examples sections as needed  
-- Add or update screenshots/GIFs under `docs/images` with descriptive filenames
+- Add or update images in the relevant `Sources/<Target>/Documentation.docc/Resources` catalog with descriptive filenames
 
 ## Pull Request Process
 

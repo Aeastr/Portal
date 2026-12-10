@@ -1,4 +1,4 @@
-# Basic Usage
+# Getting Started with Transitions
 
 PortalTransitions creates seamless hero transitions between views by connecting a source and destination with matching identifiers.
 
@@ -7,6 +7,8 @@ PortalTransitions creates seamless hero transitions between views by connecting 
 Wrap the view hierarchy where you want portal transitions:
 
 ```swift
+@Namespace private var namespace
+
 PortalContainer {
     // Your views here
 }
@@ -21,21 +23,21 @@ Mark the source (origin) and destination (target) views with matching identifier
 ```swift
 // Source - e.g., thumbnail in a grid
 Image(photo.thumbnail)
-    .portal(item: photo, .source)
+    .portal(item: photo, as: .source, in: namespace)
 
 // Destination - e.g., fullscreen detail
 Image(photo.fullSize)
-    .portal(item: photo, .destination)
+    .portal(item: photo, as: .destination, in: namespace)
 ```
 
 **With string IDs:**
 
 ```swift
 Image(photo.thumbnail)
-    .portal(id: "hero-image", .source)
+    .portal(id: "hero-image", as: .source, in: namespace)
 
 Image(photo.fullSize)
-    .portal(id: "hero-image", .destination)
+    .portal(id: "hero-image", as: .destination, in: namespace)
 ```
 
 ## Triggering Transitions
@@ -45,7 +47,7 @@ Use `.portalTransition()` to animate between source and destination.
 **With Identifiable items:**
 
 ```swift
-.portalTransition(item: $selectedPhoto) { photo in
+.portalTransition(item: $selectedPhoto, in: namespace) { photo in
     // The view to animate
     Image(photo.thumbnail)
 }
@@ -54,7 +56,7 @@ Use `.portalTransition()` to animate between source and destination.
 **With string IDs:**
 
 ```swift
-.portalTransition(id: "hero-image", isPresented: $showDetail) {
+.portalTransition(id: "hero-image", in: namespace, isActive: $showDetail) {
     Image(photo.thumbnail)
 }
 ```

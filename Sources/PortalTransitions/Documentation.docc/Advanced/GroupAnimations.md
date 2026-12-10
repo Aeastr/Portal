@@ -15,18 +15,18 @@ Animate multiple portals simultaneously as a coordinated group. Useful when seve
 ```swift
 // Mark multiple sources with a shared groupID
 Image("photo1")
-    .portal(id: "photo1", .source, groupID: "photoStack", in: namespace)
+    .portal(id: "photo1", groupID: "photoStack", as: .source, in: namespace)
 
 Image("photo2")
-    .portal(id: "photo2", .source, groupID: "photoStack", in: namespace)
+    .portal(id: "photo2", groupID: "photoStack", as: .source, in: namespace)
 
 Image("photo3")
-    .portal(id: "photo3", .source, groupID: "photoStack", in: namespace)
+    .portal(id: "photo3", groupID: "photoStack", as: .source, in: namespace)
 
 // Destinations also share the groupID
 ForEach(["photo1", "photo2", "photo3"], id: \.self) { id in
     Image(id)
-        .portal(id: id, .destination, groupID: "photoStack", in: namespace)
+        .portal(id: id, groupID: "photoStack", as: .destination, in: namespace)
 }
 
 // Trigger group transition
@@ -43,28 +43,31 @@ ForEach(["photo1", "photo2", "photo3"], id: \.self) { id in
 ### With Identifiable Items
 
 ```swift
+@State private var transitioningPhotos: [Photo] = []
+
 // Mark sources
 ForEach(photos) { photo in
     PhotoThumbnail(photo: photo)
-        .portal(item: photo, .source, groupID: "gallery", in: namespace)
+        .portal(item: photo, groupID: "gallery", as: .source, in: namespace)
 }
 
 // Mark destinations
 ForEach(photos) { photo in
     PhotoDetail(photo: photo)
-        .portal(item: photo, .destination, groupID: "gallery", in: namespace)
+        .portal(item: photo, groupID: "gallery", as: .destination, in: namespace)
 }
 
 // Trigger group transition
 .portalTransition(
-    items: photos,
+    items: $transitioningPhotos,
     groupID: "gallery",
-    in: namespace,
-    isActive: $showGallery
+    in: namespace
 ) { photo in
     PhotoThumbnail(photo: photo)
 }
 ```
+
+Set `transitioningPhotos` to the items to animate, then clear it to reverse the group transition.
 
 ## How It Works
 

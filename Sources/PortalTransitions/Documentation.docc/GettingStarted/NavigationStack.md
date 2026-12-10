@@ -1,4 +1,4 @@
-# NavigationStack Transitions
+# PortalTransitions with NavigationStack
 
 Use `navigationDestination(item:)` with one optional `Identifiable` selection to
 coordinate portal transitions for every item in a programmatic `NavigationStack`.

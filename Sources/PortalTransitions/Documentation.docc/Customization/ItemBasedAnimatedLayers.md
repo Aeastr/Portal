@@ -16,11 +16,13 @@ public protocol AnimatedItemPortalLayer: View {
     associatedtype AnimatedContent: View
 
     var item: Item? { get }
+    var namespace: Namespace.ID { get }
     @ViewBuilder func animatedContent(item: Item?, isActive: Bool) -> AnimatedContent
 }
 ```
 
 - `item` - The current item (derived from a `Binding<Item?>`)
+- `namespace` - Must match the source and destination namespace
 - `animatedContent(item:isActive:)` - Return animated content based on the item and active state
 
 ## Basic Example
@@ -30,6 +32,7 @@ A scale effect that uses item data:
 ```swift
 struct ItemScalingLayer<Item: Identifiable, Content: View>: AnimatedItemPortalLayer {
     let item: Item?
+    let namespace: Namespace.ID
     @ViewBuilder let content: (Item) -> Content
 
     @State private var scale: CGFloat = 1
@@ -55,7 +58,7 @@ struct ItemScalingLayer<Item: Identifiable, Content: View>: AnimatedItemPortalLa
 For simple cases, use the built-in `AnimatedItemLayer` wrapper instead of creating a custom type:
 
 ```swift
-AnimatedItemLayer(item: $selectedPhoto) { photo, isActive in
+AnimatedItemLayer(item: $selectedPhoto, in: namespace) { photo, isActive in
     if let photo {
         AsyncImage(url: photo.imageURL)
             .scaleEffect(isActive ? 1.1 : 1.0)
@@ -72,13 +75,13 @@ Use with item-based portal sources and transitions:
 // In the grid
 ForEach(photos) { photo in
     PhotoView(photo: photo)
-        .portal(item: photo, .source)
+        .portal(item: photo, as: .source, in: namespace)
         .onTapGesture { selectedPhoto = photo }
 }
 
 // In the transition
-.portalTransition(item: $selectedPhoto) { photo in
-    AnimatedItemLayer(item: $selectedPhoto) { item, isActive in
+.portalTransition(item: $selectedPhoto, in: namespace) { photo in
+    AnimatedItemLayer(item: $selectedPhoto, in: namespace) { item, isActive in
         if let item {
             PhotoView(photo: item)
                 .scaleEffect(isActive ? 1.05 : 1.0)
@@ -98,6 +101,7 @@ public protocol AnimatedGroupPortalLayer: View {
 
     var items: [Item] { get }
     var groupID: String { get }
+    var namespace: Namespace.ID { get }
     @ViewBuilder func animatedContent(items: [Item], activeStates: [Item.ID: Bool]) -> AnimatedContent
 }
 ```
@@ -105,7 +109,7 @@ public protocol AnimatedGroupPortalLayer: View {
 Or use the convenience wrapper:
 
 ```swift
-AnimatedGroupLayer(items: $selectedPhotos, groupID: "photoStack") { items, activeStates in
+AnimatedGroupLayer(items: $selectedPhotos, groupID: "photoStack", in: namespace) { items, activeStates in
     ZStack {
         ForEach(items) { photo in
             let isActive = activeStates[photo.id] ?? false
@@ -121,7 +125,7 @@ AnimatedGroupLayer(items: $selectedPhotos, groupID: "photoStack") { items, activ
 
 | Feature | `AnimatedPortalLayer` | `AnimatedItemPortalLayer` |
 |---------|----------------------|--------------------------|
-| Portal ID | String `portalID` property | Derived from `item.id` |
+| Portal ID | `AnyHashable` `portalID` property | Derived from `item.id` |
 | Item Access | None | Full item access |
 | Use Case | Static ID portals | Item-based portals |
 | API Pattern | `.portal(id:)` | `.portal(item:)` |
