@@ -43,6 +43,7 @@ final class SharedElementRegistry {
     private var endpoints: [SharedElementKey: [EndpointReference]] = [:]
     private var pairs: [SharedElementKey: Pair] = [:]
     private var flights: [SharedElementKey: SharedElementFlight] = [:]
+    private var fading: [SharedElementKey: SharedElementFlight] = [:]
     private var transitions: [ObjectIdentifier: SharedElementTransition] = [:]
     private let completedTransitions = NSHashTable<AnyObject>.weakObjects()
     private var scheduled = false
@@ -197,7 +198,14 @@ final class SharedElementRegistry {
         let key = destination.key
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: sourceFrame, returning: returning)
+        fading.removeValue(forKey: key)?.removeCanvas()
         flights[key] = flight
+        flight.onFade = { [weak self] flight in
+            self?.fading[key] = flight
+            flight.onFadeFinished = { [weak self, weak flight] in
+                if self?.fading[key] === flight { self?.fading[key] = nil }
+            }
+        }
         flight.completion = { [weak self, weak flight] cancelled in
             guard let self, let flight, self.flights[key] === flight else { return }
             self.flights[key] = nil

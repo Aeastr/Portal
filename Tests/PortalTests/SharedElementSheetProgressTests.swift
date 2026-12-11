@@ -8,6 +8,21 @@ final class SharedElementSheetProgressTests: XCTestCase {
     private let destination = CGRect(x: 165, y: 150, width: 621, height: 260)
     private let source = CGRect(x: 40, y: 392.6666666666667, width: 72, height: 72)
 
+    func testInsetFlickPreservesReleaseAndSettlesBeyondWindowEdge() throws {
+        let motion = SharedElementSheetProgress(restingFrame: sheet(y: 235.7893864),
+                                               containerFrame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let end = 892.1227197
+        let distance = end - motion.restingFrame.minY
+        var release = SharedElementSheetProgress.Release()
+        let drag = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: 690)))
+        _ = release.adjust(drag, interactive: true, modelDisplacement: drag.displacement)
+        XCTAssertEqual(release.adjust(drag, interactive: false, modelDisplacement: distance).progress, drag.progress)
+        let beyond = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: end + 12)))
+        XCTAssertGreaterThan(release.adjust(beyond, interactive: false, modelDisplacement: distance).progress, 1)
+        let final = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: end)))
+        XCTAssertEqual(release.adjust(final, interactive: false, modelDisplacement: distance).progress, 1, accuracy: 1e-8)
+    }
+
     func testRecordedDragAndReversalFollowVisibleSheetPosition() throws {
         let motion = SharedElementSheetProgress(restingFrame: restingSheet, containerFrame: window)
         // Presentation positions and coordinator progress from the device trace.
@@ -102,7 +117,7 @@ final class SharedElementSheetProgressTests: XCTestCase {
         let frame = sample.elementFrame(visibleDestination: destination.offsetBy(dx: 0, dy: 792), source: source)
         XCTAssertEqual(frame.size, source.size)
         XCTAssertNotEqual(frame.origin, source.origin)
-        XCTAssertEqual(frame.midY, destination.midY + (source.midY - destination.midY) * sample.progress, accuracy: 0.000001)
+        XCTAssertLessThan(hypot(frame.midX - source.midX, frame.midY - source.midY), source.width)
     }
 
     func testRecordedSheetSpringDoesNotFreezeForItsLastThreeHundredMilliseconds() throws {

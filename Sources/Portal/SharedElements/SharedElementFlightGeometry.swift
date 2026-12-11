@@ -16,6 +16,17 @@ enum SharedElementFlightGeometry {
                 // Above the sheet's resting position, follow the sheet itself.
                 return start.offsetBy(dx: 0, dy: CGFloat(progress) * sheetTravel)
             }
+            if sheetTravel != nil, progress.isFinite, progress > 1 {
+                // A fast flick can send the sheet far beyond the screen. Keep
+                // the spring, but limit its excursion relative to the source.
+                let dx = end.midX - start.midX
+                let dy = end.midY - start.midY
+                let limit = min(end.width, end.height)
+                guard limit > 0 else { return end }
+                let excess = CGFloat(progress - 1)
+                let scale = excess / (1 + excess * hypot(dx, dy) / limit)
+                return end.offsetBy(dx: dx * scale, dy: dy * scale)
+            }
             return SharedElementFlightGeometry.frame(from: start, to: end, progress: progress)
         }
 

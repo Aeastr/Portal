@@ -26,13 +26,39 @@ Apply each marker after the frame and styling that belong to that endpoint. Keep
 identifiers unique for each role within a namespace and window. Ambiguous pairs
 are left in their normal locations rather than choosing an arbitrary endpoint.
 
-The markers own local hosting controllers. A per-window coordinator observes their
-appearance and the enclosing UIKit transition coordinator. During movement, the
-endpoints are hidden and one temporary SwiftUI representation draws in the
-presentation layer. Its content changes from the source's configuration to the
-destination's configuration. The final endpoint becomes visible when the transition
-finishes; cancellation restores the original endpoint. Multiple matched pairs can
-participate in the same navigation transaction.
+## Content layer and presentation layer
+
+The **content layer** is the app's normal view hierarchy. Both the **source**
+and the **destination** live here. These names stay the same on the return trip.
+Each endpoint keeps its layout, scroll position, and clipping.
+
+The **presentation layer** is Portal's temporary overlay in the same window.
+During movement, Portal hides the inline views and draws one moving representation
+in the overlay. Portal converts endpoint bounds into the overlay's coordinate
+space, so the app does not need absolute positioning. Multiple elements can
+share the same navigation transition.
+
+The **handoff** happens when movement ends. For an aligned native transition,
+Portal reveals the arriving inline view at full opacity, then fades the overlay
+out over 100 milliseconds. For example, when album art returns partly behind a
+toolbar, the toolbar gradually covers that part of the artwork. There is no
+fade during the trip. If the endpoint is missing or the frames disagree by a
+point or more, Portal removes the overlay immediately to avoid a double image.
+A new flight for the same element removes any remaining overlay.
+
+## Sheet settling and issue 69
+
+[Issue 69](https://github.com/Aeastr/Portal/issues/69) describes a jump when
+tapping outside a partially presented sheet. The example in
+`Examples/Issue69Repro` also exercises an opening snap and fast dismissal.
+When opening, Portal follows UIKit's transition timing so changes to the sheet's
+insets do not leave the element short of its destination. After a drag, Portal
+measures the remaining travel to UIKit's dismissal position, which can lie
+beyond the window edge. The element follows the spring through overshoot
+and returns to the inline frame before the overlay fades. A cancelled drag
+returns to the sheet.
+
+## Source visibility
 
 The source stays hidden while its destination is presented by default, preserving
 its inline space. This avoids a duplicate appearing behind a sheet on a wider

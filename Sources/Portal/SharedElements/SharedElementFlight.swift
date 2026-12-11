@@ -38,6 +38,8 @@ final class SharedElementFlight {
     private(set) var renderedProgress = 0.0
     private(set) var rootUpdateCount = 0
     var completion: ((Bool) -> Void)?
+    var onFadeFinished: (() -> Void)?
+    var onFade: ((SharedElementFlight) -> Void)?
 
     init(window: UIWindow, source: (any SharedElementEndpoint)?, destination: any SharedElementEndpoint,
          sourceFrame: CGRect, returning: Bool) {
@@ -297,6 +299,46 @@ final class SharedElementFlight {
             "surfaceIsFrontmost": layer.map { $0.superview?.subviews.last === $0 } ?? false])
     }
 
+    // Leave layout and clipping with the inline endpoint. Only the temporary
+    // canvas fades, after both views agree on a frame in the window.
+    private func fadeIfAligned(cancelled: Bool) -> Bool {
+        guard let onFade, let canvas = hosting?.view, let layer,
+              let nativeTransition, nativeTransition.result == cancelled,
+              animationInstalled, !destination.reduceMotion, UIView.areAnimationsEnabled,
+              let endpoint = (returning != cancelled ? source : destination),
+              endpoint.anchor.window === window else { return false }
+        let frame = endpoint.anchor.convert(endpoint.anchor.bounds, to: layer)
+        guard PresentationGeometry.isUsable(frame) else { return false }
+        let target = contentReturning != returning ? 0.0 : 1.0
+        let fraction = cancelled ? 1 - target : target
+        // A stale or replaced endpoint must never leave a floating duplicate.
+        guard abs(renderedProgress - fraction) < 0.01,
+              abs(renderedFrame.midX - frame.midX) < 1,
+              abs(renderedFrame.midY - frame.midY) < 1,
+              abs(renderedFrame.width - frame.width) < 1,
+              abs(renderedFrame.height - frame.height) < 1 else { return false }
+        progress.update(fraction)
+        canvas.accessibilityElementsHidden = true
+        onFade(self)
+        PortalDiagnosticsRecorder.record("fadeStart", ["returning": returning, "frame": NSCoder.string(for: frame)])
+        UIView.animate(withDuration: 0.1, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+            canvas.alpha = 0
+        } completion: { [self] completed in
+            PortalDiagnosticsRecorder.record("fadeEnd", ["completed": completed])
+            removeCanvas()
+        }
+        return true
+    }
+
+    func removeCanvas() {
+        progress.finish()
+        layer?.remove(id: entryID)
+        hosting = nil
+        layer = nil
+        onFadeFinished?()
+        onFadeFinished = nil
+    }
+
     func finish(cancelled: Bool) {
         guard !finished else { return }
         finished = true
@@ -306,14 +348,11 @@ final class SharedElementFlight {
                                                           "renderedFrame": NSCoder.string(for: renderedFrame)])
         displayLink.stop()
         nativeTransition?.removeSampleObserver(id: entryID)
-        progress.finish()
         for lease in hiddenEndpoints { lease.release() }
         hiddenEndpoints.removeAll()
         progressView.removeFromSuperview()
-        layer?.remove(id: entryID)
-        hosting = nil
+        if !fadeIfAligned(cancelled: cancelled) { removeCanvas() }
         nativeTransition = nil
-        layer = nil
         let completion = completion
         self.completion = nil
         completion?(cancelled)

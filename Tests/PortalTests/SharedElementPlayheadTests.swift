@@ -2,6 +2,21 @@ import XCTest
 @testable import Portal
 
 final class SharedElementPlayheadTests: XCTestCase {
+    func testInsetSheetOpeningReachesDestinationWithUIKit() {
+        var playhead = SharedElementPlayhead()
+        // iPhone 18 Pro, 80% detent. The position range was captured before
+        // UIKit inset the sheet by eight points on each side.
+        playhead.sample(layer: 0.2, probe: nil, interactive: nil, openingSheet: true)
+        XCTAssertEqual(playhead.value, 0.2)
+        for (layer, probe) in [(0.7141855795, 0.7286868095), (0.9788629000, 0.9987382889),
+                               (0.9800995025, 1.0)] {
+            playhead.sample(layer: layer, probe: probe, interactive: nil, openingSheet: true)
+            XCTAssertEqual(playhead.value, probe)
+        }
+        playhead.sample(layer: 0.7, probe: 1, interactive: nil)
+        XCTAssertEqual(playhead.value, 0.7)
+    }
+
     func testRecordedSheetReleaseContinuesFromGestureProgress() {
         // Device trace, 2026-12-11: the drag ended at 78.86%, then UIKit's
         // remaining-distance spring emitted these local progress measurements.

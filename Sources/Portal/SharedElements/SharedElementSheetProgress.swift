@@ -4,6 +4,30 @@ import CoreGraphics
 /// window. Rubber-banding changes the sheet's height by a few points; that height
 /// change is not an animation from the shared element's destination to its source.
 struct SharedElementSheetProgress {
+    // UIKit can settle a floating sheet beyond the window edge. Map the
+    // remaining travel from the last drag sample, preserving spring overshoot.
+    struct Release {
+        private var lastDrag: Sample?
+        private var endDisplacement: CGFloat?
+
+        mutating func adjust(_ sample: Sample, interactive: Bool, modelDisplacement: CGFloat) -> Sample {
+            if interactive {
+                lastDrag = sample
+                endDisplacement = nil
+                return sample
+            }
+            guard let drag = lastDrag, drag.progress < 1 else { return sample }
+            if endDisplacement == nil, modelDisplacement.isFinite, modelDisplacement >= sample.travel,
+               modelDisplacement > drag.displacement + 1 {
+                endDisplacement = modelDisplacement
+            }
+            guard let endDisplacement else { return sample }
+            let fraction = (sample.displacement - drag.displacement) / (endDisplacement - drag.displacement)
+            return Sample(progress: drag.progress + (1 - drag.progress) * fraction,
+                          displacement: sample.displacement, travel: sample.travel)
+        }
+    }
+
     struct Sample {
         let progress: Double
         let displacement: CGFloat
