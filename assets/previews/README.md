@@ -1,19 +1,18 @@
 # Portal previews
 
-Keep Matte projects, source recordings, and exported previews in this directory.
-Keep finished README GIFs directly in this directory and commit them to Git.
-Video exports, recordings, Matte projects, and untracked thumbnail sources stay local,
-ignored by Git. This README stays tracked alongside the finished GIFs.
+Keep Matte projects, source recordings, and video exports in `raw/`, which is ignored
+by Git. Keep finished README GIFs outside `raw/` and commit them to Git.
+Other assets, including thumbnail sources, can be committed normally.
 Open the [preview app](../../Examples/PortalPreview/README.md) to record the simplified scenes.
 
 | Project save location | Source recordings | Exports |
 | --- | --- | --- |
-| `wheels/Wheels.matte` | `wheels/recordings/vertical.mov`, `horizontal.mov` | `wheels/exports/` |
-| `date/Date.matte` | `date/recordings/iphone.mov`, `iphone-duo-closed.mov` | `date/exports/` |
-| `albums/Albums.matte` | `albums/recordings/navigation.mov`, `sheet.mov` | `albums/exports/` |
+| `raw/wheels/Wheels.matte` | `raw/wheels/recordings/vertical.mov`, `horizontal.mov` | `raw/wheels/exports/` |
+| `raw/date/Date.matte` | `raw/date/recordings/iphone.mov`, `iphone-duo-closed.mov` | `raw/date/exports/` |
+| `raw/albums/Albums.matte` | `raw/albums/recordings/navigation.mov`, `sheet.mov` | `raw/albums/exports/` |
 
 The table above is a suggested organization as more clips are added. The first wheel
-project and export currently live directly in this directory. Keep each Matte project's
+project and export currently live directly in `raw/`. Keep each Matte project's
 media together locally, and back up these ignored files separately when needed.
 
 Record in light mode, without device frames. Each wheel gets its own take. Record the
