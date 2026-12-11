@@ -18,9 +18,9 @@
 
 ## Preview
 
-<!-- Replace GIF_URL with the GitHub attachment URL for assets/previews/wheel.gif. -->
 <p align="center">
-  <img src="GIF_URL" alt="Portal Lift expanding a wheel picker above its layout" width="600">
+
+  <img width="600" height="675" alt="Portal Lift expanding a wheel picker above its layout" width="600" src="https://github.com/user-attachments/assets/e4e85ffb-71ad-4255-88dd-d74f5b6696aa" />
 </p>
 
 ## Installation
