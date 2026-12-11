@@ -82,6 +82,14 @@ stay opaque throughout.
 All examples live in this app's `Screens` folder. The app links to the local
 Portal package at the repository root.
 
+## Headers
+
+The **Headers** tab appears on iOS/iPadOS 18+. Compare title-only, image-only, and combined
+compact content; change the image size and title length. Use the toolbar's Scroll menu
+to check programmatic movement. Start a push or interactive back gesture while the header
+is partially collapsed, then cancel. Also check Dynamic Type, rotation, returning to a
+previous scroll position, and switching tabs while a header is partially collapsed.
+
 ## Command-line device build
 
 ```sh

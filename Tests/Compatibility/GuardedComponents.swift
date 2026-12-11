@@ -1,10 +1,8 @@
 import Portal
-import PortalHeaders
-import PortalTransitions
 import SwiftUI
 import UIKit
 
-// This client deliberately targets iOS 12. Importing every product is valid;
+// This client deliberately targets iOS 12. Importing Portal is valid;
 // component construction is confined to the supported availability branch.
 @MainActor
 func makeCompatibilityScreen() -> UIViewController {
@@ -22,7 +20,9 @@ private struct CompatibilityScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                PortalHeaderView()
+                if #available(iOS 18, *) {
+                    CollapsingHeader("Compatibility", subtitle: "Header available on iOS 18")
+                }
                 Lift(isPresented: $expanded) {
                     Text("Live content")
                         .frame(width: expanded ? 240 : 120)
@@ -33,8 +33,6 @@ private struct CompatibilityScreen: View {
                 Text("Source").sharedElementSource(id: 1, in: elements)
                 Text("Destination").sharedElementDestination(id: 1, in: elements)
             }
-            .portalHeaderDestination()
         }
-        .portalHeader(title: "Compatibility", subtitle: "Available on iOS 16")
     }
 }

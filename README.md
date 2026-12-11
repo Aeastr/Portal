@@ -30,27 +30,28 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-Add the product you need to your app target:
+Add the **Portal** product to your app target and use `import Portal` for all three components:
 
-| Product | Use |
+| Component | Use |
 | --- | --- |
-| `Portal` | Lift live content and transition shared elements on iOS 16 and later. |
-| `PortalHeaders` | Flow a scrolling header into the navigation bar on iOS 16 and later (macOS 15+). |
-| `PortalTransitions` | Migration diagnostics for 6.1; use `Portal` for new code. |
+| `Lift` | Lift live content on iOS/iPadOS 16+. |
+| Shared element modifiers | Transition elements between screens on iOS/iPadOS 16+. |
+| `CollapsingHeader` | Flow a scrolling header into its navigation item on iOS/iPadOS 18+. |
 
 The package can be added to apps targeting **iOS 12+ or macOS 10.15+**. Each component
 declares its own availability, so older apps can import the package and use
 `if #available(iOS 16, *)` around supported features, with their existing interface
 as the fallback. The badges above show the minimum version that runs the components.
-Swift 6.2 remains the compiler requirement.
+Swift 6.2 remains the compiler requirement. The components use UIKit; native macOS
+header support from 6.1 is retired in this release.
 
 On iOS 18+, lifted content and custom shared element transitions use the supplied
 SwiftUI animation for their UIKit geometry. On iOS 16–17, that movement uses a
 0.35-second ease-in-out animation; SwiftUI content still receives the original
 transaction. Navigation and sheet transitions follow UIKit's transition coordinator
 on all supported versions. Shared element styling morphs require iOS 17+; iOS 16
-animates geometry and hands off to the destination's styling. Headers use native SwiftUI scroll tracking on iOS 18+
-and a UIKit scroll observer on iOS 16–17; iOS 16 uses ease-in-out header snapping.
+animates geometry and hands off to the destination's styling. Headers follow their
+containing scroll view's actual offset, including programmatic scrolling and restoration.
 
 ## Usage
 
@@ -89,14 +90,30 @@ See [lifting content](Sources/Portal/Documentation.docc/LiftingContent.md),
 [shared element transitions](Sources/Portal/Documentation.docc/SharedElements.md), and
 the [6.1 → 7 migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md).
 
-`PortalHeaders` has a separate [getting started guide](Sources/PortalHeaders/Documentation.docc/GettingStarted/BasicUsage.md).
+On iOS 18+, put the header directly in its screen's scroll view:
+
+```swift
+NavigationStack {
+    ScrollView {
+        CollapsingHeader("Photos", subtitle: "My Collection", compact: .titleAndAccessory) {
+            Image(systemName: "photo.on.rectangle.angled")
+                .font(.system(size: 64))
+        }
+        PhotoGrid()
+    }
+}
+```
+
+The header installs its compact content in that screen's navigation item. The title
+and accessory move continuously, with real inline and navigation content at the endpoints.
+See [collapsing headers](Sources/Portal/Documentation.docc/CollapsingHeaders.md).
 
 ## Documentation
 
-- [Lift and shared elements](Sources/Portal/Documentation.docc/Portal.md)
-- [Flowing headers](Sources/PortalHeaders/Documentation.docc/PortalHeaders.md)
+- [Portal components](Sources/Portal/Documentation.docc/Portal.md)
+- [Collapsing headers](Sources/Portal/Documentation.docc/CollapsingHeaders.md)
 
-Each product has a DocC catalog with guides and API documentation. Build documentation in Xcode to browse it.
+The Portal target has one DocC catalog with guides and API documentation. Build documentation in Xcode to browse it.
 
 ## Contributing
 

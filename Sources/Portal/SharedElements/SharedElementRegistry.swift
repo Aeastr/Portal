@@ -252,12 +252,7 @@ final class SharedElementRegistry {
     }
 
     private static func belongs(_ child: UIViewController, to ancestor: UIViewController) -> Bool {
-        var controller: UIViewController? = child
-        while let current = controller {
-            if current === ancestor { return true }
-            controller = current.parent
-        }
-        return false
+        PresentationNavigation.contains(child, in: ancestor)
     }
 
     private static func isBeingRemoved(_ child: UIViewController) -> Bool {

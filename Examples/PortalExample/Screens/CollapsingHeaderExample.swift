@@ -1,0 +1,95 @@
+import SwiftUI
+import Portal
+
+@available(iOS 18.0, *)
+struct CollapsingHeaderExample: View {
+    @State private var compact: CollapsingHeaderCompact = .titleAndAccessory
+    @State private var largeImage = false
+    @State private var longTitle = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 24) {
+                        CollapsingHeader(longTitle ? "Photos from all our favourite places" : "Photos",
+                                         subtitle: "My Collection", compact: compact) {
+                            Image(systemName: "photo.on.rectangle.angled")
+                                .font(.system(size: largeImage ? 128 : 64))
+                                .foregroundStyle(.blue)
+                        }
+                        .padding(.top, 24)
+                        .id("header")
+
+                        VStack(alignment: .leading, spacing: 16) {
+                            Picker("Navigation content", selection: $compact) {
+                                Text("Title").tag(CollapsingHeaderCompact.title)
+                                Text("Both").tag(CollapsingHeaderCompact.titleAndAccessory)
+                                Text("Image").tag(CollapsingHeaderCompact.accessory)
+                            }
+                            .pickerStyle(.segmented)
+                            Toggle("Long title", isOn: $longTitle)
+                            Toggle("Larger image", isOn: $largeImage)
+                            Text("Scroll partway, open a collection, then swipe back and cancel to check the header follows its page.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.horizontal)
+
+                        ForEach(0..<20) { index in
+                            NavigationLink {
+                                CollapsingHeaderCollection(index: index)
+                            } label: {
+                                HStack {
+                                    Image(systemName: "photo.fill").font(.largeTitle)
+                                    Text("Collection \(index + 1)")
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption)
+                                }
+                                .padding(24)
+                                .background(.blue.opacity(0.08), in: .rect(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.horizontal)
+                            .id("collection-\(index)")
+                        }
+                    }
+                    .padding(.bottom, 24)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu("Scroll", systemImage: "arrow.up.arrow.down") {
+                            Button("Back to header") { withAnimation { reader.scrollTo("header", anchor: .top) } }
+                            Button("Scroll to collection 10") { withAnimation { reader.scrollTo("collection-9", anchor: .top) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct CollapsingHeaderCollection: View {
+    let index: Int
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                CollapsingHeader("Collection \(index + 1)", subtitle: "A header owned by this page", compact: .titleAndAccessory) {
+                    Image(systemName: "photo.stack.fill")
+                        .font(.system(size: 80))
+                        .foregroundStyle(.orange)
+                }
+                .padding(.top, 24)
+                ForEach(0..<24) { photo in
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(.orange.opacity(0.08 + Double(photo % 4) * 0.04))
+                        .frame(height: 180)
+                        .overlay { Image(systemName: "photo").font(.largeTitle).foregroundStyle(.orange) }
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+}

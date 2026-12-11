@@ -1,5 +1,4 @@
 import Portal
-import PortalHeaders
 import SwiftUI
 
 // Expected compiler errors: these APIs must remain unavailable before iOS 16.
@@ -12,7 +11,7 @@ private struct UnguardedScreen: View {
             Lift(isPresented: .constant(false)) { Text("Live content") }
             Text("Source").sharedElementSource(id: 1, in: elements)
             Text("Destination").sharedElementDestination(id: 1, in: elements)
-            PortalHeaderView()
+            CollapsingHeader("Requires iOS 18")
         }
     }
 }

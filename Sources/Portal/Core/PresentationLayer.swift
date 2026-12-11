@@ -2,11 +2,12 @@
 import SwiftUI
 import UIKit
 
-/// One lazily installed presentation layer per window. It never creates a UIWindow.
+/// A lazily installed surface in an existing window or navigation container.
+/// Window entries serve lifts/flights; navigation entries stay below presented sheets.
 @available(iOS 16.0, *)
 @MainActor
 final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
-    private static let layers = NSMapTable<UIWindow, PresentationLayer>(
+    private static let layers = NSMapTable<UIView, PresentationLayer>(
         keyOptions: .weakMemory, valueOptions: .weakMemory
     )
 
@@ -40,16 +41,16 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
 
-    static func acquire(in window: UIWindow) -> PresentationLayer {
-        if let layer = layers.object(forKey: window), layer.superview === window {
-            window.bringSubviewToFront(layer)
+    static func acquire(in container: UIView) -> PresentationLayer {
+        if let layer = layers.object(forKey: container), layer.superview === container {
+            container.bringSubviewToFront(layer)
             return layer
         }
-        let layer = PresentationLayer(frame: window.bounds)
+        let layer = PresentationLayer(frame: container.bounds)
         layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         layer.keyboardLayoutGuide.followsUndockedKeyboard = true
-        window.addSubview(layer)
-        layers.setObject(layer, forKey: window)
+        container.addSubview(layer)
+        layers.setObject(layer, forKey: container)
         return layer
     }
 
@@ -57,7 +58,7 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
         if entries[id] == nil { order.append(id) }
         entries[id] = entry
         if entry.view.superview !== self { addSubview(entry.view) }
-        window?.bringSubviewToFront(self)
+        superview?.bringSubviewToFront(self)
         updateAccessibility()
     }
 

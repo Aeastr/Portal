@@ -1,7 +1,8 @@
 # Migrating from 6.1 to 7
 
 Portal 7 replaces the previous transition engine. Add the `Portal` package product,
-and use `import Portal`. The new components require iOS or iPadOS 16 or later.
+and use `import Portal`. Lift and shared elements require iOS or iPadOS 16 or later;
+CollapsingHeader requires iOS or iPadOS 18 or later.
 The package itself accepts iOS 12 deployment targets; guard component use with
 `if #available(iOS 16, *)` in apps that also run on older systems.
 
@@ -16,9 +17,16 @@ The package itself accepts iOS 12 deployment targets; guard component use with
 | A persistent interactive overlay | `Lift(isPresented:) { content }` |
 | Animation configuration closures | Ordinary content modifiers and SwiftUI animation transactions. |
 | Group transition IDs | Give each pair a matching ID in the same namespace and navigation transition. |
+| `import PortalTransitions` or `import PortalHeaders` | Replace with `import Portal` and link the Portal product. |
+| `PortalHeaderView()` plus root `.portalHeader(...)` | `CollapsingHeader(title, subtitle:)` inside the screen's scroll view. |
+| `.portalHeaderDestination(...)` | Remove it; the header owns its navigation-item content. |
+| Header `displays: [.title, .accessory]` | `compact: .titleAndAccessory` on the header. |
+| Root accessory builder | Move the builder into `CollapsingHeader(...) { accessory }`. |
+| Header snapping | Defaults to `.none`; optional snapping now changes the actual scroll offset. |
 
-The old `PortalTransitions` product supplies migration diagnostics only. It does not
-compile or run the 6.1 overlay-window engine.
+Portal 7 has one product and implementation target. Remove the old products from your
+app's dependencies. Unavailable legacy declarations inside Portal provide migration
+diagnostics after you update the import; the previous engines have been removed.
 
 Automatic navigation matching replaces manual timing and completion callbacks.
 Applications that used raw frame configuration or `transferActivePortal` should
@@ -26,4 +34,7 @@ review their interaction explicitly: change the destination's matching ID with t
 selected item, and keep its corresponding source identifiable. A matching pair uses
 one source window; transitions between separate windows are not supported.
 
-PortalHeaders is independent of this migration.
+Headers now target iOS/iPadOS 18+; native macOS header support from 6.1 is retired.
+The new header uses Dynamic Type title/headline typography and measures its own collapse
+distance. Legacy font and transition-range tokens are not carried forward. See
+<doc:CollapsingHeaders> for the component's layout, scroll, and navigation behavior.

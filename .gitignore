@@ -23,3 +23,7 @@ Icon?
 
 # Local Xcode build output
 /build/
+
+# Local social-preview rendering app and private picker sources
+/.thumbnail-renderer/
+/assets/thumbnail/

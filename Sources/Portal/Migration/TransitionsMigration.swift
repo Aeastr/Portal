@@ -1,6 +1,5 @@
-// Portal 7 contains one presentation engine. This module only supplies migration
-// diagnostics for applications upgrading from 6.1; it installs no infrastructure.
-@_exported import Portal
+// Unavailable declarations guide 6.1 migrations after changing the import to Portal.
+// All three components are implemented by the single Portal target.
 import SwiftUI
 
 @available(*, unavailable, message: "Remove PortalContainer. Import Portal and use Lift or sharedElementSource/sharedElementDestination; the presentation layer is installed automatically.")
