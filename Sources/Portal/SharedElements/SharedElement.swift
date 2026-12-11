@@ -2,8 +2,49 @@
 import SwiftUI
 import UIKit
 
+/// Selects which inline endpoint receives the fade when movement ends.
+@available(iOS 16.0, *)
+public enum SharedElementFade: Hashable, Sendable {
+    case always
+    case onSource
+    case onDestination
+    case never
+
+    func includes(_ role: SharedElementRole) -> Bool {
+        switch self {
+        case .always: true
+        case .onSource: role == .source
+        case .onDestination: role == .destination
+        case .never: false
+        }
+    }
+}
+
+@available(iOS 16.0, *)
+struct SharedElementFadeSettings: EnvironmentKey, Sendable {
+    let mode: SharedElementFade
+    let fadeIn: Bool
+    static let defaultValue = Self(mode: .always, fadeIn: false)
+}
+
+@available(iOS 16.0, *)
+extension EnvironmentValues {
+    var portalSharedElementFade: SharedElementFadeSettings {
+        get { self[SharedElementFadeSettings.self] }
+        set { self[SharedElementFadeSettings.self] = newValue }
+    }
+}
+
 @available(iOS 16.0, *)
 public extension View {
+    /// Fades the overlay at the selected endpoints after native movement ends.
+    /// Apply to a common ancestor or after each marker. The arriving endpoint
+    /// supplies the setting, including when an interactive transition cancels.
+    /// Set `fadeIn` to gently reveal the inline content under the fading overlay.
+    func sharedElementFade(_ mode: SharedElementFade, fadeIn: Bool = false) -> some View {
+        environment(\.portalSharedElementFade, .init(mode: mode, fadeIn: fadeIn))
+    }
+
     /// Marks the departing element. Match its identifier and namespace at the destination.
     ///
     /// The owning window supplies the presentation layer automatically. Navigation and

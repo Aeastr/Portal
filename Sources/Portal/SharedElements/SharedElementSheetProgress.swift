@@ -4,7 +4,7 @@ import CoreGraphics
 /// window. Rubber-banding changes the sheet's height by a few points; that height
 /// change is not an animation from the shared element's destination to its source.
 struct SharedElementSheetProgress {
-    // UIKit can settle a floating sheet beyond the window edge. Map the
+    // UIKit can settle a floating sheet inside or beyond the window edge. Map the
     // remaining travel from the last drag sample, preserving spring overshoot.
     struct Release {
         private var lastDrag: Sample?
@@ -17,14 +17,18 @@ struct SharedElementSheetProgress {
                 return sample
             }
             guard let drag = lastDrag, drag.progress < 1 else { return sample }
-            if endDisplacement == nil, modelDisplacement.isFinite, modelDisplacement >= sample.travel,
+            // An inset sheet can stop at its resting bottom (670 on a
+            // 678-point Duo). Ignore intermediate model positions until
+            // the sheet has cleared its resting bounds or the window.
+            if endDisplacement == nil, modelDisplacement.isFinite,
+               modelDisplacement >= min(sample.travel, sample.restingHeight) - 0.001,
                modelDisplacement > drag.displacement + 1 {
                 endDisplacement = modelDisplacement
             }
             guard let endDisplacement else { return sample }
             let fraction = (sample.displacement - drag.displacement) / (endDisplacement - drag.displacement)
             return Sample(progress: drag.progress + (1 - drag.progress) * fraction,
-                          displacement: sample.displacement, travel: sample.travel)
+                          displacement: sample.displacement, travel: sample.travel, restingHeight: sample.restingHeight)
         }
     }
 
@@ -32,6 +36,7 @@ struct SharedElementSheetProgress {
         let progress: Double
         let displacement: CGFloat
         let travel: CGFloat
+        let restingHeight: CGFloat
 
         func elementPath(visibleDestination: CGRect, source: CGRect) -> SharedElementFlightGeometry.Path {
             // Keep sheet movement in the playhead, so a drag/release does not
@@ -55,6 +60,7 @@ struct SharedElementSheetProgress {
         let travel = containerFrame.maxY - restingFrame.minY
         guard travel > 1 else { return nil }
         let displacement = visibleFrame.minY - restingFrame.minY
-        return Sample(progress: Double(displacement / travel), displacement: displacement, travel: travel)
+        return Sample(progress: Double(displacement / travel), displacement: displacement, travel: travel,
+                      restingHeight: restingFrame.height)
     }
 }

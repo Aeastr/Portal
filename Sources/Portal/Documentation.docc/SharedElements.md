@@ -38,13 +38,26 @@ in the overlay. Portal converts endpoint bounds into the overlay's coordinate
 space, so the app does not need absolute positioning. Multiple elements can
 share the same navigation transition.
 
-The **handoff** happens when movement ends. For an aligned native transition,
-Portal reveals the arriving inline view at full opacity, then fades the overlay
+The **handoff** happens when movement ends. By default, once the views align,
+Portal reveals the arriving inline view at full opacity and fades the overlay
 out over 100 milliseconds. For example, when album art returns partly behind a
 toolbar, the toolbar gradually covers that part of the artwork. There is no
 fade during the trip. If the endpoint is missing or the frames disagree by a
 point or more, Portal removes the overlay immediately to avoid a double image.
 A new flight for the same element removes any remaining overlay.
+
+Apply the modifier to a common ancestor of the markers, or after each marker
+for independent settings. The endpoint that becomes visible supplies the setting.
+
+```swift
+.sharedElementFade(.onSource, fadeIn: true)
+```
+
+Use `.always` for both endpoints, `.onSource` for the original view,
+`.onDestination` for the detail view, or `.never` for an immediate handoff.
+A cancelled dismissal lands on the destination. The optional fade-in takes
+the inline view from 85% to full opacity over the first 60 milliseconds of
+the overlay fade. The default is `.always` with fade-in off.
 
 ## From a toolbar item to a sheet
 
@@ -78,8 +91,8 @@ Use the same view structure at both endpoints to interpolate internal layout,
 corner radius, font size, and other animatable values. A custom view can conform to
 `Animatable` for its own values, as the example app's album cover does for its
 corner radius. Different view
-structures use a geometry transition with a handoff at the endpoint. There is no
-crossfade between partially transparent copies.
+structures use a geometry transition with a handoff at the endpoint. By default,
+only the overlay fades.
 
 The markers are available on iOS 16 and later. Navigation and sheet movement samples
 UIKit's presentation-layer motion, including spring easing and interactive reversal.
