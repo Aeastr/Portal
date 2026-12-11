@@ -18,17 +18,14 @@
 
 ## Preview
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="assets/previews/wheel.gif" alt="Portal Lift expanding a wheel picker above its layout" width="420">
-    </td>
-    <td align="center" width="50%">
-      <!-- Save the second GIF in assets/previews/ and replace this placeholder with an img using its relative path and width="420". -->
-      <em>Second preview coming soon.</em>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="assets/previews/wheel.gif" alt="Portal Lift expanding a wheel picker above its layout" width="600">
+</p>
+
+<p align="center">
+  <!-- Save the second GIF in assets/previews/ and replace this placeholder with an img using its relative path and width="600". -->
+  <em>Second preview coming soon.</em>
+</p>
 
 ## Installation
 
