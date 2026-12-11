@@ -1,7 +1,7 @@
 # Portal Examples
 
 In Xcode 27.1 or later, open [PortalExample.xcodeproj](PortalExample.xcodeproj), choose the **PortalExample**
-scheme, and select your iPhone or iPad running iOS 16 or later.
+scheme, and select an iPhone running iOS 16 or later.
 
 ## Wheels
 
@@ -106,3 +106,5 @@ xcodebuild -project Examples/PortalExample/PortalExample.xcodeproj \
 ```
 
 An unsigned build verifies compilation. Use Xcode with your signing team to install it.
+Choose Product → Test with a connected iPhone running iOS 17+ to run the package's XCTest suite
+in the example app.

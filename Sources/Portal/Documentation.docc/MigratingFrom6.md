@@ -3,8 +3,9 @@
 Portal 7 replaces the previous transition engine. Add the `Portal` package product,
 and use `import Portal`. Lift and shared elements require iOS or iPadOS 16 or later;
 CollapsingHeader requires iOS or iPadOS 18 or later.
-The package itself accepts iOS 12 deployment targets; guard component use with
-`if #available(iOS 16, *)` in apps that also run on older systems.
+Build with the iOS 27.1 SDK or later. In apps that also run on iOS 15,
+guard Lift and shared elements with `if #available(iOS 16, *)` and headers
+with `if #available(iOS 18, *)`.
 
 | Portal 6.1 | Portal 7 |
 | --- | --- |

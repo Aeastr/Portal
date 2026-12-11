@@ -103,8 +103,9 @@ automatic corrections, run `swiftlint lint --fix --config .swiftlint.yml` and re
 
 ## Running Tests
 
-Open the package in Xcode, select the **Portal** scheme and run Product → Test on
-an iPhone or iPad to exercise the UIKit and core tests in `Tests/PortalTests`.
+Open `Examples/PortalExample/PortalExample.xcodeproj`, select the **PortalExample**
+scheme and run Product → Test on an iPhone running iOS 17+ to exercise the UIKit and core tests in
+`Tests/PortalTests`. The example app hosts the tests on the device.
 On a Mac, `swift test` runs the platform-independent tests for placement,
 header layout and transition progress. The files in `Tests/Compatibility` are
 compiler fixtures. The guarded client imports Portal at the iOS 12 deployment
