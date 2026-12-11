@@ -11,13 +11,19 @@
           "fill-specializations" : [
             {
               "value" : {
-                "solid" : "gray:0.16611,1.00000"
+                "solid" : "gray:0.11012,1.00000"
               }
             },
             {
               "appearance" : "dark",
               "value" : {
-                "solid" : "extended-gray:1.00000,1.00000"
+                "solid" : "gray:0.93310,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:1.00000,1.00000"
               }
             }
           ],
@@ -37,13 +43,19 @@
           "fill-specializations" : [
             {
               "value" : {
-                "solid" : "gray:0.16611,1.00000"
+                "solid" : "gray:0.11012,1.00000"
               }
             },
             {
               "appearance" : "dark",
               "value" : {
-                "solid" : "extended-gray:1.00000,1.00000"
+                "solid" : "gray:0.93310,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "gray:1.00000,1.00000"
               }
             }
           ],
