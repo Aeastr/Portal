@@ -1,8 +1,9 @@
 # Portal previews
 
 Keep Matte projects, source recordings, and exported previews in this directory.
-Preview media and `assets/thumbnail/` are local working files, ignored by Git.
-This README stays tracked so the recording workflow is available in other checkouts.
+Keep finished README GIFs directly in this directory and commit them to Git.
+Video exports, recordings, Matte projects, and untracked thumbnail sources stay local,
+ignored by Git. This README stays tracked alongside the finished GIFs.
 Open the [preview app](../../Examples/PortalPreview/README.md) to record the simplified scenes.
 
 | Project save location | Source recordings | Exports |
@@ -19,9 +20,8 @@ Record in light mode, without device frames. Each wheel gets its own take. Recor
 date on a normal iPhone and on a closed iPhone Duo. Each album take should include opening,
 a brief hold, and closing. Add frames during the Matte edit.
 
-Keep the original recordings and export the final clips as MP4. Upload finished MP4s
-and short looping GIFs separately to GitHub, then use their attachment URLs in the README.
-For each demo, show one GIF linked to the full-quality video rather than embedding both.
-If two clips demonstrate different examples, show two labeled GIFs side by side.
-The existing tracked `assets/preview.gif` remains in use until uploaded replacements
-are ready.
+Keep the original recordings and export the final clips as MP4 locally. Convert finished
+clips into short looping GIFs, save them here (for example, `wheel.gif`), and reference
+their repository paths in the README. The README has two equal-width preview columns;
+use an image width of 420 with automatic height for each GIF.
+Upload full-quality videos separately to GitHub only when a video link is needed.

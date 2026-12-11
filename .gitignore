@@ -27,8 +27,9 @@ Icon?
 # Local social-preview rendering app and private picker sources
 /.thumbnail-renderer/
 
-# Local preview projects, recordings, exports, and thumbnail sources
+# Local preview app, video projects, recordings, and thumbnail sources
 /Examples/PortalPreview/
 /assets/previews/*
 !/assets/previews/README.md
+!/assets/previews/*.gif
 /assets/thumbnail/
