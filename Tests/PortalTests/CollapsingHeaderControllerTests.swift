@@ -102,6 +102,7 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         let offset = scene.scrollView.contentOffset
         let title = scene.header.titleLabel.convert(scene.header.titleLabel.bounds, to: scene.page.view)
         let host = scene.header.accessory
+        XCTAssertNil(host.parent)
         let transition = Coordinator(from: scene.page, to: UIViewController())
         scene.page.currentTransition = transition
         scene.header.viewWillDisappear(true)
@@ -109,6 +110,7 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         scene.header.source.layoutChanged?()
         XCTAssertEqual(scene.header.progress, progress)
         XCTAssertTrue(scene.header.accessory === host)
+        XCTAssertNil(host.parent)
         scene.page.view.transform = .identity
         transition.complete(cancelled: true)
         await scene.drain()
@@ -125,6 +127,158 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         transition.complete(cancelled: false)
         XCTAssertNil(scene.header.owner)
         XCTAssertNil(scene.header.scroll.scrollView)
+        XCTAssertTrue(host.parent === scene.header)
+    }
+
+    func testAccessoryContainmentFollowsItsViewAcrossRepeatedCollapses() async throws {
+        let scene = Scene()
+        await scene.attach()
+        let host = scene.header.accessory
+
+        for _ in 0..<3 {
+            XCTAssertTrue(host.parent === scene.header)
+            XCTAssertTrue(host.view.superview === scene.header.source)
+
+            try scene.collapsePartway()
+            XCTAssertNil(host.parent, "The floating view is outside the header controller's view hierarchy")
+            XCTAssertTrue(host.view.isDescendant(of: scene.navigation.view))
+            XCTAssertFalse(host.view.isDescendant(of: scene.header.source))
+
+            scene.scrollView.contentOffset.y = 600
+            await scene.drain()
+            XCTAssertEqual(scene.header.progress, 1)
+            XCTAssertNil(host.parent)
+            XCTAssertTrue(host.view.superview === scene.header.destination)
+            XCTAssertEqual(scene.navigation.viewControllers.count, 1)
+            XCTAssertTrue(scene.navigation.topViewController === scene.page)
+
+            scene.scrollView.contentOffset.y = -scene.scrollView.adjustedContentInset.top
+            await scene.drain()
+            XCTAssertEqual(scene.header.progress, 0)
+            XCTAssertTrue(scene.header.accessory === host)
+        }
+
+        XCTAssertTrue(host.parent === scene.header)
+        XCTAssertTrue(host.view.superview === scene.header.source)
+        scene.header.detach()
+    }
+
+    func testDetachingCollapsedHeaderRestoresAccessoryContainment() async {
+        let scene = Scene()
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        XCTAssertEqual(scene.header.progress, 1)
+        let host = scene.header.accessory
+        XCTAssertNil(host.parent)
+
+        scene.header.detach()
+        XCTAssertTrue(host.parent === scene.header)
+        XCTAssertTrue(host.view.superview === scene.header.source)
+        XCTAssertTrue(scene.page.navigationItem.titleView === scene.priorTitle)
+        XCTAssertTrue(scene.header.destination.subviews.isEmpty)
+    }
+
+    func testDetachedAccessoryStillNotifiesHeaderWhenItsContentSizeChanges() async {
+        let scene = Scene()
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        XCTAssertNil(scene.header.accessory.parent)
+
+        var changes = 0
+        scene.header.onSizeChange = { changes += 1 }
+        let previous = scene.header.accessory.preferredContentSize
+        scene.header.accessory.preferredContentSize = CGSize(width: previous.width + 1, height: previous.height + 1)
+        XCTAssertGreaterThan(changes, 0)
+        scene.header.detach()
+    }
+
+    func testUnchangedDestinationLayoutDoesNotRequestAnotherHeaderUpdate() {
+        let destination = CollapsingHeaderDestinationView()
+        destination.preferredSize = CGSize(width: 140, height: 44)
+        var updates = 0
+        destination.onLayout = { updates += 1 }
+        destination.setNeedsLayout()
+        destination.layoutIfNeeded()
+        let first = updates
+        XCTAssertGreaterThan(first, 0)
+        for _ in 0..<3 {
+            destination.setNeedsLayout()
+            destination.layoutIfNeeded()
+        }
+        XCTAssertEqual(updates, first)
+        destination.bounds.size.width += 20
+        destination.setNeedsLayout()
+        destination.layoutIfNeeded()
+        XCTAssertGreaterThan(updates, first)
+    }
+
+    func testCollapsedTitleCanGrowAfterChangingFromShortToLong() async {
+        let scene = Scene()
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        let shortWidth = scene.header.destination.bounds.width
+
+        var configuration = scene.header.configuration
+        configuration.title = "Photos from all our favourite places"
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        scene.header.view.frame.size = scene.header.measure(width: 390)
+        await scene.attach()
+
+        XCTAssertEqual(scene.header.progress, 1)
+        XCTAssertGreaterThan(scene.header.destination.bounds.width, shortWidth * 2)
+        assertTitleFits(scene.header)
+        scene.header.detach()
+    }
+
+    func testLongCompactTitleFitsBetweenToolbarButtons() async {
+        let scene = Scene()
+        scene.page.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Done", style: .plain, target: nil, action: nil)
+        scene.page.navigationItem.rightBarButtonItem = UIBarButtonItem(title: "Scroll", style: .plain, target: nil, action: nil)
+        var configuration = scene.header.configuration
+        configuration.title = "Photos from all our favourite places"
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        scene.header.view.frame.size = scene.header.measure(width: 390)
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+
+        XCTAssertEqual(scene.header.progress, 1)
+        assertTitleFits(scene.header)
+        let title = scene.header.titleLabel.frame
+        XCTAssertGreaterThanOrEqual(title.minX, 0)
+        XCTAssertLessThanOrEqual(title.maxX, scene.header.destination.bounds.width + 0.5)
+        scene.header.detach()
+    }
+
+    func testStackedCompactLayoutKeepsAccessoryAboveTitle() async {
+        let scene = Scene()
+        var configuration = scene.header.configuration
+        configuration.layout = .vertical
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+
+        XCTAssertEqual(scene.header.progress, 1)
+        let title = scene.header.titleLabel.frame
+        let image = scene.header.accessory.view.frame
+        XCTAssertEqual(title.midX, image.midX, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(image.maxY + 1.5, title.minY)
+        assertTitleFits(scene.header)
+        scene.header.detach()
+    }
+
+    private func assertTitleFits(_ header: CollapsingHeaderController<AnyView>, file: StaticString = #filePath, line: UInt = #line) {
+        let label = header.titleLabel
+        let fullText = UILabel()
+        fullText.text = label.text
+        fullText.font = label.font
+        fullText.numberOfLines = 0
+        let needed = fullText.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude))
+        XCTAssertLessThanOrEqual(needed.height, label.bounds.height + 1, file: file, line: line)
     }
 
     func testCompletedPushReleasesPageOverlay() async throws {

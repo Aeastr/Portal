@@ -85,8 +85,14 @@ Portal package at the repository root.
 ## Headers
 
 The **Headers** tab appears on iOS/iPadOS 18+. Compare title-only, image-only, and combined
-compact content; change the image size and title length. Use the toolbar's Scroll menu
-to check programmatic movement. Start a push or interactive back gesture while the header
+compact content; choose **Side by side** or **Stacked** for the combined layout, and change
+the image size and title length. System navigation-bar minimization is disabled on iOS 27+
+so the toolbar stays visible while testing the header. Use the toolbar's Scroll menu
+to check programmatic movement. **Open in Sheet** presents the same demo in its own
+navigation stack, with independent collapse state and controls. Push into a collection
+inside the sheet, return, and use **Done** or drag down to dismiss it.
+
+Start a push or interactive back gesture while the header
 is partially collapsed, then cancel. Also check Dynamic Type, rotation, returning to a
 previous scroll position, and switching tabs while a header is partially collapsed.
 

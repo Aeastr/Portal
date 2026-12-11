@@ -12,15 +12,50 @@ private enum CollapsingHeaderOwners {
 @MainActor
 final class CollapsingHeaderDestinationView: UIView {
     var preferredSize = CGSize.zero {
-        didSet { if preferredSize != oldValue { invalidateIntrinsicContentSize() } }
+        didSet {
+            guard preferredSize != oldValue else { return }
+            // A title view may be sized from its existing bounds as well as its
+            // intrinsic size. Offer the new size before UIKit fits it between
+            // the bar items, including when a short title becomes a long one.
+            bounds.size = preferredSize
+            invalidateIntrinsicContentSize()
+            superview?.setNeedsLayout()
+        }
     }
     var onLayout: (() -> Void)?
+    private var lastBounds = CGRect.null
+    private var lastWindowFrame = CGRect.null
     override var intrinsicContentSize: CGSize { preferredSize }
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         CGSize(width: min(size.width, preferredSize.width), height: min(size.height, preferredSize.height))
     }
-    override func layoutSubviews() { super.layoutSubviews(); onLayout?() }
-    override func didMoveToWindow() { super.didMoveToWindow(); onLayout?() }
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let windowFrame = window.map { convert(bounds, to: $0) } ?? .null
+        guard bounds != lastBounds || windowFrame != lastWindowFrame else { return }
+        lastBounds = bounds
+        lastWindowFrame = windowFrame
+        onLayout?()
+    }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        lastBounds = .null
+        lastWindowFrame = .null
+        onLayout?()
+    }
+}
+
+/// Size notifications must still reach the header while the accessory is outside
+/// its controller hierarchy, in the navigation item or presentation surface.
+@available(iOS 18.0, *)
+@MainActor
+final class CollapsingHeaderAccessoryController<Content: View>: UIHostingController<Content> {
+    var onSizeChange: (() -> Void)?
+    override var preferredContentSize: CGSize {
+        didSet {
+            if preferredContentSize != oldValue { onSizeChange?() }
+        }
+    }
 }
 
 /// Owns one live accessory and one title. Only their parent and geometry change.
@@ -31,7 +66,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     let titleLabel = UILabel()
     let subtitleLabel = UILabel()
     let destination = CollapsingHeaderDestinationView()
-    let accessory: UIHostingController<HostedContentRoot<Accessory>>
+    let accessory: CollapsingHeaderAccessoryController<HostedContentRoot<Accessory>>
     let scroll = CollapsingHeaderScrollObserver()
     private(set) var configuration: CollapsingHeaderConfiguration
     private(set) weak var owner: UIViewController?
@@ -51,7 +86,9 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     private var destinationFrames = CollapsingHeaderLayout.Frames(title: .zero, accessory: .zero)
     private var layout: CollapsingHeaderLayout?
     private var expandedFont = UIFont.preferredFont(forTextStyle: .title1)
+    private var preferredCompactFont = UIFont.preferredFont(forTextStyle: .headline)
     private var compactFont = UIFont.preferredFont(forTextStyle: .headline)
+    private var compactTitleLines = 1
     private var subtitleFont = UIFont.preferredFont(forTextStyle: .subheadline)
     private var priorTitleView: UIView?
     private var priorTitle: String?
@@ -83,7 +120,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     init(configuration: CollapsingHeaderConfiguration, content: HostedContentRoot<Accessory>) {
         self.configuration = configuration
         environment = content.environment
-        accessory = UIHostingController(rootView: content)
+        accessory = CollapsingHeaderAccessoryController(rootView: content)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -109,6 +146,12 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         accessory.view.backgroundColor = .clear
         source.addSubview(accessory.view)
         accessory.didMove(toParent: self)
+        accessory.onSizeChange = { [weak self] in
+            guard let self, !self.dismantled else { return }
+            self.needsMeasurement = true
+            self.onSizeChange?()
+            self.scheduleAttachment()
+        }
         canvas.isUserInteractionEnabled = false
         canvas.accessibilityElementsHidden = true
         canvas.layer.mask = clipping
@@ -152,11 +195,14 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         let traits = UITraitCollection(preferredContentSizeCategory: categories[environment.sizeCategory] ?? .large)
         let font = UIFont.preferredFont(forTextStyle: .title1, compatibleWith: traits)
         expandedFont = .systemFont(ofSize: font.pointSize, weight: .semibold)
-        compactFont = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
+        preferredCompactFont = .preferredFont(forTextStyle: .headline, compatibleWith: traits)
+        compactFont = preferredCompactFont
         subtitleFont = .preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
         subtitleLabel.font = subtitleFont
         if let owner, owner.navigationItem.titleView === destination {
-            owner.navigationItem.title = configuration.title
+            if owner.navigationItem.title != configuration.title {
+                owner.navigationItem.title = configuration.title
+            }
             installedTitle = configuration.title
         }
     }
@@ -241,34 +287,64 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     }
 
     private func measureDestination(in navigation: UINavigationController) {
-        let height = max(1, navigation.navigationBar.bounds.height - 8)
+        let bar = navigation.navigationBar
+        let height = max(1, bar.bounds.height)
+        compactFont = preferredCompactFont
         if compactFont.lineHeight > height {
             compactFont = compactFont.withSize(compactFont.pointSize * height / compactFont.lineHeight)
         }
-        let titleSize = configuration.movesTitle
+        let singleLineTitle = configuration.movesTitle
             ? textSize(configuration.title, font: compactFont, width: 10_000, lines: 1) : .zero
         var imageSize = CGSize.zero
         if configuration.movesAccessory, sourceFrames.accessory.width > 0, sourceFrames.accessory.height > 0 {
             let limit = configuration.layout == .vertical && configuration.movesTitle
-                ? max(1, height - titleSize.height - 2) : min(height, 25 * compactFont.pointSize / 17)
+                ? max(1, height - singleLineTitle.height - 2) : min(height, 25 * compactFont.pointSize / 17)
             let scale = min(limit / sourceFrames.accessory.width, limit / sourceFrames.accessory.height)
             imageSize = CGSize(width: sourceFrames.accessory.width * scale, height: sourceFrames.accessory.height * scale)
         }
         let both = configuration.movesTitle && configuration.movesAccessory
         let horizontal = configuration.layout == .horizontal
         let gap: CGFloat = both ? (horizontal ? 8 : 2) : 0
-        let natural = CGSize(width: horizontal ? titleSize.width + imageSize.width + gap : max(titleSize.width, imageSize.width),
-                             height: horizontal ? max(titleSize.height, imageSize.height) : titleSize.height + imageSize.height + gap)
-        let preferred = CGSize(width: min(natural.width, max(1, navigation.navigationBar.bounds.width - 32)),
-                               height: min(natural.height, height))
+        let naturalWidth = horizontal ? singleLineTitle.width + imageSize.width + gap : max(singleLineTitle.width, imageSize.width)
+        // Reserve the available bar height so a long title can wrap after UIKit
+        // assigns the real width. The bar remains responsible for fitting around
+        // leading/trailing items; their widths are not guessed here.
+        let preferred = CGSize(width: min(naturalWidth, max(1, bar.bounds.width - 32)), height: height)
         if destination.preferredSize != preferred {
             destination.preferredSize = preferred
-            if destination.bounds.isEmpty { destination.bounds.size = preferred }
-            navigation.navigationBar.setNeedsLayout()
+            bar.setNeedsLayout()
         }
+        // UIKit lays out the bar on its next pass. Its destination callback
+        // supplies the fitted geometry without forcing a nested bar/glass update.
         let width = destination.bounds.width > 0 ? destination.bounds.width : destination.preferredSize.width
         let actualHeight = destination.bounds.height > 0 ? destination.bounds.height : destination.preferredSize.height
-        let titleWidth = min(titleSize.width, max(0, width - (horizontal ? imageSize.width + gap : 0)))
+        let titleSpace = CGSize(width: max(1, width - (horizontal ? imageSize.width + gap : 0)),
+                                height: max(1, actualHeight - (horizontal ? 0 : imageSize.height + gap)))
+        let titleSize: CGSize
+        if configuration.movesTitle {
+            // Try wrapping, then a modest reduction, before truncating. Measure
+            // against the actual title view, not a one-line, unconstrained string.
+            let largest = compactFont.pointSize
+            let smallest = largest * 0.8
+            func fits(_ size: CGFloat) -> Bool {
+                textSize(configuration.title, font: compactFont.withSize(size), width: titleSpace.width, lines: 0).height
+                    <= titleSpace.height
+            }
+            if !fits(largest) {
+                var low = smallest, high = largest
+                for _ in 0..<10 {
+                    let middle = (low + high) / 2
+                    if fits(middle) { low = middle } else { high = middle }
+                }
+                compactFont = compactFont.withSize(low)
+            }
+            compactTitleLines = max(1, min(2, Int(titleSpace.height / compactFont.lineHeight)))
+            titleSize = textSize(configuration.title, font: compactFont, width: titleSpace.width, lines: compactTitleLines)
+        } else {
+            compactTitleLines = 1
+            titleSize = .zero
+        }
+        let titleWidth = titleSize.width
         let rtl = environment.layoutDirection == .rightToLeft
         if horizontal {
             let total = titleWidth + imageSize.width + gap
@@ -278,7 +354,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
             destinationFrames.title = CGRect(x: rtl ? origin : origin + imageSize.width + gap,
                                              y: (actualHeight - titleSize.height) / 2, width: titleWidth, height: titleSize.height)
         } else {
-            let origin = (actualHeight - natural.height) / 2
+            let origin = (actualHeight - titleSize.height - imageSize.height - gap) / 2
             destinationFrames.accessory = CGRect(x: (width - imageSize.width) / 2, y: origin,
                                                  width: imageSize.width, height: imageSize.height)
             destinationFrames.title = CGRect(x: (width - titleWidth) / 2, y: origin + imageSize.height + gap,
@@ -386,7 +462,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
             if configuration.movesTitle {
                 if titleLabel.superview !== container { container.addSubview(titleLabel) }
                 titleLabel.font = expandedFont.withSize(expandedFont.pointSize + (compactFont.pointSize - expandedFont.pointSize) * progress)
-                titleLabel.numberOfLines = progress >= 1 ? 1 : 2
+                titleLabel.numberOfLines = progress >= 1 ? compactTitleLines : 2
                 titleLabel.frame = title
             } else {
                 if titleLabel.superview !== source { source.addSubview(titleLabel) }
@@ -402,12 +478,25 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     private func putAccessory(in container: UIView, frame: CGRect) {
         guard (navigation?.configuration ?? configuration).hasAccessory else { accessory.view.isHidden = true; return }
         accessory.view.isHidden = false
+        let parent: UIViewController? = container === source ? self : nil
+        let changesParent = accessory.parent !== parent
+        if changesParent {
+            // The header controller's view contains only the expanded source.
+            // Its child cannot remain contained here while its view lives under
+            // the navigation controller. Retain the host, end containment before
+            // moving out, and restore containment before inserting it back inline.
+            if accessory.parent != nil { accessory.willMove(toParent: nil) }
+            accessory.view.removeFromSuperview()
+            if accessory.parent != nil { accessory.removeFromParent() }
+            parent?.addChild(accessory)
+        }
         if accessory.view.superview !== container { container.addSubview(accessory.view) }
         let size = navigation?.accessorySize ?? sourceFrames.accessory.size
         accessory.view.bounds = CGRect(origin: .zero, size: size)
         accessory.view.center = CGPoint(x: frame.midX, y: frame.midY)
         let scale = size.width > 0 && size.height > 0 ? min(frame.width / size.width, frame.height / size.height) : 1
         accessory.view.transform = CGAffineTransform(scaleX: scale, y: scale)
+        if changesParent, let parent { accessory.didMove(toParent: parent) }
     }
 
     private func acquireSurface() -> PresentationLayer? {
@@ -543,13 +632,6 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         if navigation == nil { restoreInline(); releasePresentation(); displayLink.stop() }
     }
 
-    override func preferredContentSizeDidChange(forChildContentContainer container: any UIContentContainer) {
-        super.preferredContentSizeDidChange(forChildContentContainer: container)
-        needsMeasurement = true
-        onSizeChange?()
-        scheduleAttachment()
-    }
-
     private func releaseOwner() {
         navigationGeneration += 1
         navigation = nil
@@ -583,6 +665,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         displayLink.stop()
         scroll.detach()
         releaseOwner()
+        accessory.onSizeChange = nil
         destination.onLayout = nil
         source.windowChanged = nil
         source.layoutChanged = nil

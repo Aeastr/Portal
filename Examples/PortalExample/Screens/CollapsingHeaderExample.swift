@@ -3,17 +3,38 @@ import Portal
 
 @available(iOS 18.0, *)
 struct CollapsingHeaderExample: View {
+    var showsDismissButton = false
+    @State private var showsSheet = false
+
+    var body: some View {
+        CollapsingHeaderDemo(showsDismissButton: showsDismissButton,
+                             openSheet: { showsSheet = true })
+            .sheet(isPresented: $showsSheet) {
+                CollapsingHeaderDemo(showsDismissButton: true, openSheet: nil)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
+    }
+}
+
+@available(iOS 18.0, *)
+private struct CollapsingHeaderDemo: View {
+    let showsDismissButton: Bool
+    let openSheet: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
     @State private var compact: CollapsingHeaderCompact = .titleAndAccessory
+    @State private var accessoryLayout: CollapsingHeaderAccessoryLayout = .vertical
     @State private var largeImage = false
     @State private var longTitle = false
 
+    
     var body: some View {
         NavigationStack {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 24) {
                         CollapsingHeader(longTitle ? "Photos from all our favourite places" : "Photos",
-                                         subtitle: "My Collection", compact: compact) {
+                                         subtitle: "My Collection", compact: compact, layout: accessoryLayout) {
                             Image(systemName: "photo.on.rectangle.angled")
                                 .font(.system(size: largeImage ? 128 : 64))
                                 .foregroundStyle(.blue)
@@ -22,12 +43,24 @@ struct CollapsingHeaderExample: View {
                         .id("header")
 
                         VStack(alignment: .leading, spacing: 16) {
+                            if let openSheet {
+                                Button("Open in Sheet", systemImage: "rectangle.portrait.on.rectangle.portrait",
+                                       action: openSheet)
+                                    .buttonStyle(.bordered)
+                            }
                             Picker("Navigation content", selection: $compact) {
                                 Text("Title").tag(CollapsingHeaderCompact.title)
                                 Text("Both").tag(CollapsingHeaderCompact.titleAndAccessory)
                                 Text("Image").tag(CollapsingHeaderCompact.accessory)
                             }
                             .pickerStyle(.segmented)
+                            if compact == .titleAndAccessory {
+                                Picker("Compact layout", selection: $accessoryLayout) {
+                                    Text("Side by side").tag(CollapsingHeaderAccessoryLayout.horizontal)
+                                    Text("Stacked").tag(CollapsingHeaderAccessoryLayout.vertical)
+                                }
+                                .pickerStyle(.segmented)
+                            }
                             Toggle("Long title", isOn: $longTitle)
                             Toggle("Larger image", isOn: $largeImage)
                             Text("Scroll partway, open a collection, then swipe back and cancel to check the header follows its page.")
@@ -57,6 +90,11 @@ struct CollapsingHeaderExample: View {
                     .padding(.bottom, 24)
                 }
                 .toolbar {
+                    if showsDismissButton {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu("Scroll", systemImage: "arrow.up.arrow.down") {
                             Button("Back to header") { withAnimation { reader.scrollTo("header", anchor: .top) } }
@@ -64,6 +102,7 @@ struct CollapsingHeaderExample: View {
                         }
                     }
                 }
+                .modifier(HeaderDemoToolbarBehavior())
             }
         }
     }
@@ -90,6 +129,18 @@ private struct CollapsingHeaderCollection: View {
                 }
             }
             .padding(.horizontal)
+        }
+        .modifier(HeaderDemoToolbarBehavior())
+    }
+}
+
+private struct HeaderDemoToolbarBehavior: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 27.0, *) {
+            content.toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            content
         }
     }
 }

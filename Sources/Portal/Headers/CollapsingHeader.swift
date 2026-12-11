@@ -14,7 +14,7 @@ public struct CollapsingHeader<Accessory: View>: View {
 
     public init(_ title: String, subtitle: String? = nil,
                 compact: CollapsingHeaderCompact = .title,
-                layout: CollapsingHeaderAccessoryLayout = .horizontal,
+                layout: CollapsingHeaderAccessoryLayout = .vertical,
                 snapping: CollapsingHeaderSnapping = .none,
                 @ViewBuilder accessory: () -> Accessory) {
         configuration = .init(title: title, subtitle: subtitle, compact: compact,
