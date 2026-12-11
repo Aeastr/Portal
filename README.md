@@ -18,8 +18,9 @@
 
 ## Preview
 
+<!-- Replace GIF_URL with the GitHub attachment URL for assets/previews/wheel.gif. -->
 <p align="center">
-  <img src="assets/preview.gif" alt="A Portal transition between screens" width="600">
+  <img src="GIF_URL" alt="Portal Lift expanding a wheel picker above its layout" width="600">
 </p>
 
 ## Installation
