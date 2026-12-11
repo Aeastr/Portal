@@ -1,12 +1,12 @@
-name: Dev Snapshot
+name: Version Snapshot
 
-# Creates development snapshot pre-releases when PRs are merged to the dev branch
+# Creates snapshot pre-releases when PRs are merged to a version branch
 # Snapshots are for testing changes before manually creating a release
-# Format: dev-YYYYMMDD-HHMMSS-sha (e.g., dev-20250113-143022-a1b2c3d)
+# Format: version-8-YYYYMMDD-HHMMSS-sha
 on:
   pull_request:
     types: [closed]
-    branches: [ dev ]
+    branches: [ 'version/*' ]
 
 # Prevent concurrent snapshots for the same PR
 concurrency:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   snapshot:
-    name: Create Dev Snapshot
+    name: Create Version Snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.event.pull_request.merged == true
@@ -46,11 +46,16 @@ jobs:
         # Generate timestamp-based snapshot tag
         TIMESTAMP=$(date -u +"%Y%m%d-%H%M%S")
         SHORT_SHA=$(git rev-parse --short=7 HEAD)
-        SNAPSHOT_TAG="dev-${TIMESTAMP}-${SHORT_SHA}"
+        MAJOR="${GITHUB_BASE_REF#version/}"
+        if ! [[ "$MAJOR" =~ ^[0-9]+$ ]]; then
+          echo "::error::Expected version/<major> base branch"
+          exit 1
+        fi
+        SNAPSHOT_TAG="version-${MAJOR}-${TIMESTAMP}-${SHORT_SHA}"
 
         echo "Snapshot tag: $SNAPSHOT_TAG"
         echo "tag=$SNAPSHOT_TAG" >> $GITHUB_OUTPUT
-        echo "release_name=Dev Snapshot $SNAPSHOT_TAG" >> $GITHUB_OUTPUT
+        echo "release_name=Version Snapshot $SNAPSHOT_TAG" >> $GITHUB_OUTPUT
 
     - name: Generate changelog from commits
       id: changelog
@@ -59,8 +64,8 @@ jobs:
         PR_NUMBER="${{ github.event.pull_request.number }}"
         PR_TITLE="${{ github.event.pull_request.title }}"
 
-        # Get the previous dev snapshot or release tag
-        PREV_TAG=$(git tag -l --sort=-v:refname | head -1)
+        # Get the previous snapshot for this version branch
+        PREV_TAG=$(git tag -l "version-${GITHUB_BASE_REF#version/}-*" --sort=-creatordate | head -1)
 
         if [ -n "$PREV_TAG" ]; then
           echo "Generating changelog from $PREV_TAG to HEAD"
@@ -78,7 +83,7 @@ jobs:
         else
           echo "## Initial Snapshot" > changelog.txt
           echo "" >> changelog.txt
-          echo "First development snapshot" >> changelog.txt
+          echo "First version snapshot" >> changelog.txt
         fi
 
         cat changelog.txt
@@ -88,9 +93,9 @@ jobs:
       shell: bash
       run: |
         # Start with snapshot warning
-        echo "⚠️ **Development snapshot - for testing only**" > release_notes.txt
+        echo "⚠️ **Version snapshot - for testing only**" > release_notes.txt
         echo "" >> release_notes.txt
-        echo "This is an automated snapshot of the \`dev\` branch." >> release_notes.txt
+        echo "This is an automated snapshot of the \`${GITHUB_BASE_REF}\` branch." >> release_notes.txt
         echo "" >> release_notes.txt
         echo "---" >> release_notes.txt
         echo "" >> release_notes.txt
@@ -125,7 +130,7 @@ jobs:
         git config user.email "github-actions[bot]@users.noreply.github.com"
 
         # Create annotated tag
-        git tag -a "$TAG" -m "Dev snapshot $TAG"
+        git tag -a "$TAG" -m "Version snapshot $TAG"
 
         # Push tag with retry logic
         MAX_RETRIES=3
@@ -180,12 +185,12 @@ jobs:
         RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/$TAG"
 
         gh pr comment "${{ github.event.pull_request.number }}" \
-          --body "📸 **Dev snapshot $TAG created**
+          --body "📸 **Version snapshot $TAG created**
 
         This snapshot is available for testing via Swift Package Manager:
 
         \`\`\`swift
-        .package(url: \"https://github.com/${{ github.repository }}\", exact: \"$TAG\")
+        .package(url: \"https://github.com/${{ github.repository }}\", revision: \"$TAG\")
         \`\`\`
 
         [View snapshot release]($RELEASE_URL)" || echo "::warning::Unable to comment on PR (may be closed)"
@@ -214,6 +219,6 @@ jobs:
         echo "::error::Workflow run: $RUN_URL"
 
         gh pr comment "${{ github.event.pull_request.number }}" \
-          --body "⚠️ **Dev snapshot creation failed**
+          --body "⚠️ **Version snapshot creation failed**
 
         The automated snapshot process encountered an error. Please check the [workflow logs]($RUN_URL) for details." || echo "::warning::Unable to comment on PR (may be closed)"

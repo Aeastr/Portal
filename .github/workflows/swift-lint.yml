@@ -2,7 +2,7 @@ name: SwiftLint
 
 on:
   pull_request:
-    branches: [ main, dev ]
+    branches: [ main, 'version/*' ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref_name }}

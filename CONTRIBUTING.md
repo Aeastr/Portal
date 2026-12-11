@@ -57,9 +57,11 @@ If you have an idea for a new feature or enhancement:
    git clone https://github.com/aeastr/Portal.git
    cd Portal
    ```
-2. Create a feature branch:
+2. Switch to the intended target (`version/8` for the next major release, or
+   `main` for a current-release fix), then create a working branch:
    ```bash
-   git checkout -b feat/my-new-feature
+   git switch version/8
+   git switch -c feat/my-new-feature
    ```
 3. Make your changes. Follow the [Development Setup](#development-setup) and [Coding Guidelines](#coding-guidelines).
 
@@ -68,7 +70,7 @@ If you have an idea for a new feature or enhancement:
    feat: add a Lift placement option
    ```
 
-5. Push and open a Pull Request against `main`.
+5. Push and open a pull request against the branch you started from.
 
 ## Development Setup
 
@@ -125,32 +127,44 @@ clients use the package. [DocC catalog](Sources/Portal/Documentation.docc/Portal
 
 ### Branch Strategy
 
-Open a pull request against `main` for a release. Use `dev` when the change
-should produce a development snapshot first. Include the checks you ran and
-resolve review feedback before merging. After the release changes reach `main`,
-a maintainer drafts the official release against the tested merge commit.
+`main` contains released code and current-release fixes. Use short-lived
+`feat/<description>`, `fix/<description>`, `docs/<description>`, or
+`chore/<description>` branches. Branch names use lowercase words separated by
+hyphens. Open a pull request to the branch from which the work started.
+
+Use a temporary `version/<major>` branch when several changes must be tested
+together for a major release. For the next release, create `version/8` from
+`main`, base its feature and fix branches on `version/8`, and merge their PRs
+there. Keep unfinished work in a draft PR. Once the release is ready, open a
+PR from `version/8` to `main`, validate the merged revision, and tag it
+`8.0.0`. Retire `version/8` after the release. Create the next version branch
+only when that release cycle begins. There is no permanent `dev` branch in
+this flow.
+
+For a fix to the current stable release, branch from `main` and PR back to
+`main`. Port applicable fixes into the active `version/<major>` branch so the
+next release keeps them. Include the checks run, results, and compatibility
+impact in each PR. `main` requires PRs; force pushes and branch deletion are
+blocked. The current rules require zero approving reviews.
 
 ### Development Snapshots
 
-Portal automatically creates development snapshots when PRs are merged to the `dev` branch:
-
-#### Dev Snapshots (Automated Testing Versions)
-- **Trigger**: Automatically when **any PR** is merged to the `dev` branch
-- **Purpose**: Create testable snapshots for testing changes before official releases
-- **Format**: `dev-YYYYMMDD-HHMMSS-sha` (e.g., `dev-20250113-143022-a1b2c3d`)
-- **How it works**: GitHub Actions automatically creates a pre-release snapshot on every merge
-- **Use case**: Testing changes in consuming apps via Swift Package Manager
+The Version Snapshot workflow creates a testable prerelease after a PR merges into
+`version/<major>`. Its tag format is
+`version-<major>-YYYYMMDD-HHMMSS-sha`. Use its revision to test the combined
+package in a consuming app:
 
 **Example snapshot usage in Package.swift:**
 ```swift
-.package(url: "https://github.com/Aeastr/Portal", revision: "dev-20250113-143022-a1b2c3d")
+.package(url: "https://github.com/Aeastr/Portal", revision: "version-8-20261211-143022-a1b2c3d")
 ```
 
-**Note**: Snapshots are marked as pre-releases and include a warning that they're for testing only. The workflow will comment on your PR with the snapshot tag and usage instructions.
+The workflow marks snapshots as prereleases and comments on the merged PR with
+the tag and usage instructions.
 
 ### Official Releases
 
-1. Prepare a release PR targeting `main`. Check the package tests, example app,
+1. Prepare a `version/<major>` release PR targeting `main`. Check the package tests, example app,
    supported deployment targets, README and migration guide.
 2. Merge once validation and review are complete.
 3. Draft a GitHub release for the merged revision. Use a semantic version such as
@@ -169,107 +183,27 @@ For regular PRs (bug fixes, features):
 
 ## Continuous Integration
 
-SwiftLint runs on pull requests to `main` and `dev`. The Build and Tests
-workflows are currently disabled. Record local build and test results on release
-PRs. The separate Dev Snapshot workflow creates a timestamped pre-release when
-a PR merges to `dev`.
+SwiftLint and Build run on pull requests to `main` and `version/<major>`.
+Tests run after a successful Build workflow. Record local checks on release
+PRs. The Version Snapshot workflow creates a timestamped prerelease when a PR
+merges into a version branch.
 
-### Failed Snapshot Recovery
+### Snapshot Recovery
 
-If a dev snapshot creation fails after a PR is merged, the workflow includes automatic cleanup. However, if manual intervention is needed:
-
-1. **Check the workflow logs**
-   - Go to Actions → Failed workflow run
-   - Review error messages and identify the issue
-
-2. **If the tag was created but snapshot failed**
-   - The workflow automatically attempts to clean up the tag
-   - If cleanup failed, manually delete: `git push --delete origin dev-YYYYMMDD-HHMMSS-sha`
-   - Delete the local tag if present: `git tag -d dev-YYYYMMDD-HHMMSS-sha`
-
-3. **Common recovery scenarios**
-   - **Snapshot failed**: The workflow will retry automatically
-   - **Tag already exists**: Should not happen due to timestamp uniqueness, but can be manually deleted if needed
-   - **Comment failed**: Snapshot is still created, just not commented on PR
-
-The workflow will notify you on the PR if anything fails, with links to the relevant logs.
+If snapshot creation fails, inspect the workflow run and the remote tag before
+retrying. The workflow tries to remove a tag if release creation fails. Preserve
+an existing published tag; use a new snapshot tag for a new revision.
 
 ### Hotfix Releases
 
-For urgent bug fixes that need to bypass the normal dev → main workflow:
+Create `fix/<description>` from `main` for a fix to the current stable release.
+Open a PR to `main`, validate the selected revision, and publish a new patch
+version. Port the fix to an active `version/<major>` branch in a separate PR when
+it also affects the next release. Published tags are immutable: a correction
+uses a new version.
 
-1. **Create hotfix branch from main**:
-   ```bash
-   git checkout main
-   git pull origin main
-   git checkout -b hotfix/4.2.3
-   ```
+### Recovery
 
-2. **Make your fix** and commit it
-
-3. **Create PR**: `hotfix/4.2.3` → `main`
-   - **Title**: Descriptive title (e.g., "Fix critical crash in PortalLayerView")
-   - **Description**: Explain the critical fix and impact
-
-4. **After merge**:
-   - Manually create a GitHub release with the new version tag
-   - Sync the fix back to dev:
-     ```bash
-     git checkout dev
-     git merge main
-     git push origin dev
-     ```
-
-**Version Selection for Hotfixes**:
-- Increment **PATCH** version only (e.g., 4.2.2 → 4.2.3)
-- For multiple hotfixes: Continue incrementing patch (4.2.3 → 4.2.4)
-
-### Edge Case Handling
-
-**Wrong PR merged to main**:
-1. **Revert the merge commit** on main:
-   ```bash
-   git revert -m 1 <merge-commit-sha>
-   git push origin main
-   ```
-2. **Fix the issue** on dev and create a new release PR
-
-**Wrong PR merged to dev**:
-1. **If snapshot was created**: Snapshots are pre-releases and won't affect production
-2. **Revert the merge** if needed:
-   ```bash
-   git checkout dev
-   git revert -m 1 <merge-commit-sha>
-   git push origin dev
-   ```
-3. **Optional**: Delete the unwanted snapshot tag if desired:
-   ```bash
-   git push --delete origin dev-YYYYMMDD-HHMMSS-sha
-   ```
-
-**Modifying a release after publishing**:
-- **Published releases**:
-  - Edit the release notes on GitHub (doesn't require new tag)
-  - For code changes: Create a new hotfix release with incremented version
-  - **Never** delete or modify published tags/releases with code changes
-
-**Multiple releases on same day**:
-- Each release must have a unique version number
-- Increment patch version for each subsequent release (4.2.2 → 4.2.3 → 4.2.4)
-- Dev snapshots automatically use timestamps to ensure uniqueness
-
-## Troubleshooting
-
-Common issues and solutions:
-
-- If SwiftLint is missing, install it with `brew install swiftlint` and rerun the project check.
-- If Xcode cannot find display-region APIs, check that the selected Xcode includes the iOS 27.1 SDK or later.
-- If an app still imports a 6.1 module, switch the package product and update the call sites. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the MIT License.
-
----
-
-Thank you for helping make Portal even more magical! 🚀
+If the wrong change merges, revert it through a new PR to the affected branch.
+Inspect any snapshot or release tag before changing it. A published release
+with incorrect code requires a corrective PR and a new version tag.
