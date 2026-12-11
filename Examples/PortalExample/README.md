@@ -1,6 +1,6 @@
 # Portal Examples
 
-Open [PortalExample.xcodeproj](PortalExample.xcodeproj), choose the **PortalExample**
+In Xcode 27.1 or later, open [PortalExample.xcodeproj](PortalExample.xcodeproj), choose the **PortalExample**
 scheme, and select your iPhone or iPad running iOS 16 or later.
 
 ## Wheels
@@ -42,7 +42,7 @@ on earlier versions. The same treatment is used for date and navigation examples
 
 ## Toolbar date
 
-The Toolbar date tab adapts Kyo’s compact weekday/day control into a Lift example.
+The Date tab adapts Kyo’s compact weekday/day control into a Lift example.
 The actual `ToolbarItem` contains `Lift` and one live `ExampleDateWheel`; there is
 no screen-level overlay host. The picker uses the trailing toolbar position so the inline large title stays visible.
 It uses a horizontal strip on a normal iPhone and an open Duo in portrait; closing

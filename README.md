@@ -12,8 +12,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
-  <img src="https://img.shields.io/badge/Swift-6.2%2B-F05138?style=flat" alt="Swift 6.2 or later">
-  <a href="https://github.com/Aeastr/Portal/actions/workflows/build.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml/badge.svg" alt="SwiftLint"></a>
 </p>
 
 ## Installation
@@ -24,9 +24,11 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-Link the **Portal** product and add `import Portal`.
-Requires Swift 6.2+ and iOS/iPadOS 16+ (18+ for collapsing headers).
-See [compatibility details](Sources/Portal/Documentation.docc/Portal.md) for older deployment targets.
+Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK. Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
+
+Apps with older deployment targets can import Portal and guard component use. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
+
+Upgrading from 6.1? Replace the separate products with `Portal`, then update your transition markers and headers. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Components
 

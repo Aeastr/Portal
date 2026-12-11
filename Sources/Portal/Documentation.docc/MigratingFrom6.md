@@ -17,7 +17,8 @@ The package itself accepts iOS 12 deployment targets; guard component use with
 | A persistent interactive overlay | `Lift(isPresented:) { content }` |
 | Animation configuration closures | Ordinary content modifiers and SwiftUI animation transactions. |
 | Group transition IDs | Give each pair a matching ID in the same namespace and navigation transition. |
-| `import PortalTransitions` or `import PortalHeaders` | Replace with `import Portal` and link the Portal product. |
+| `PortalTransitions`, `PortalHeaders`, or `_PortalPrivate` | Link the `Portal` product and use `import Portal`. |
+| `.portalSourcePrivate(...)` and `.portalPrivateTransition(...)` | Mark the source and destination with matching shared-element IDs. Remove the private transition modifier. |
 | `PortalHeaderView()` plus root `.portalHeader(...)` | `CollapsingHeader(title, subtitle:)` inside the screen's scroll view. |
 | `.portalHeaderDestination(...)` | Remove it; the header owns its navigation-item content. |
 | Header `displays: [.title, .accessory]` | `compact: .titleAndAccessory` on the header. |

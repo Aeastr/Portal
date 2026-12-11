@@ -3,7 +3,7 @@
 Keep Matte projects, source recordings, and video exports in `raw/`, which is ignored
 by Git. Keep finished README GIFs outside `raw/` and commit them to Git.
 Other assets, including thumbnail sources, can be committed normally.
-Open the [preview app](../../Examples/PortalPreview/README.md) to record the simplified scenes.
+The [example app](../../Examples/PortalExample/README.md) includes the wheels, toolbar date picker and album transitions shown in the recordings.
 
 | Project save location | Source recordings | Exports |
 | --- | --- | --- |

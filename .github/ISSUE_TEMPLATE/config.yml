@@ -4,8 +4,8 @@ contact_links:
     url: https://feedbackassistant.apple.com
     about: For compiler crashes or SDK bugs, file with Apple Feedback Assistant. See CONTRIBUTING.md for guidance.
   - name: Documentation
-    url: https://github.com/Aeastr/Portal/wiki
-    about: Check the wiki for usage guides and examples.
+    url: https://github.com/Aeastr/Portal/blob/main/README.md#documentation
+    about: Browse the component guides, migration guide and example app.
   - name: Discussions
     url: https://github.com/Aeastr/Portal/discussions
     about: Ask questions or discuss ideas in GitHub Discussions.

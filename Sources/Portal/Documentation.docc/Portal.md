@@ -17,7 +17,9 @@ Presentation surfaces are installed automatically in the existing window or navi
 container and removed when empty. Headers use their navigation container so presented
 sheets retain their normal stacking order. No root wrapper is required.
 
-The package requires Swift 6.2+ and can be imported by apps targeting iOS 12+ or
+The manifest uses Swift tools 6.2. Building for iOS requires the iOS 27.1 SDK
+(Xcode 27.1 or later) for Lift's display-region APIs.
+The package can be imported by apps targeting iOS 12+ or
 macOS 10.15+. Its components use UIKit. Use availability checks such as
 `if #available(iOS 16, *)` before constructing components on older iOS deployment
 targets, keeping your existing interface as the fallback. Native macOS header support
