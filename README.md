@@ -18,9 +18,17 @@
 
 ## Preview
 
-<p align="center">
-  <img src="https://github.com/user-attachments/assets/e4e85ffb-71ad-4255-88dd-d74f5b6696aa" alt="Portal Lift expanding a wheel picker above its layout" width="600">
-</p>
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="https://github.com/user-attachments/assets/e4e85ffb-71ad-4255-88dd-d74f5b6696aa" alt="Portal Lift expanding a wheel picker above its layout" width="420">
+    </td>
+    <td align="center" width="50%">
+      <!-- Replace the placeholder below with: <img src="SECOND_GIF_URL" alt="Describe the second demo" width="420"> -->
+      <em>Second preview coming soon.</em>
+    </td>
+  </tr>
+</table>
 
 ## Installation
 
