@@ -16,17 +16,6 @@
   <a href="https://github.com/Aeastr/Portal/actions/workflows/build.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/build.yml/badge.svg" alt="Build"></a>
 </p>
 
-## Preview
-
-<p align="center">
-  <img src="assets/previews/wheel.gif" alt="Portal Lift expanding a wheel picker above its layout" width="600">
-</p>
-
-<p align="center">
-  <!-- Save the second GIF in assets/previews/ and replace this placeholder with an img using its relative path and width="600". -->
-  <em>Second preview coming soon.</em>
-</p>
-
 ## Installation
 
 Add Portal with Swift Package Manager:
@@ -49,6 +38,10 @@ See [compatibility details](Sources/Portal/Documentation.docc/Portal.md) for old
 
 ## Lift
 
+<p align="center">
+  <img src="assets/previews/wheel.gif" alt="Portal Lift expanding a wheel picker above its layout" width="600">
+</p>
+
 Expand live content above its layout with a binding.
 
 ```swift
@@ -64,6 +57,10 @@ Lift(isPresented: $expanded) {
 [Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md)
 
 ## Shared elements
+
+<p align="center">
+  <img src="assets/previews/morph.gif" alt="Portal transitioning album artwork from a grid into an album detail screen" width="600">
+</p>
 
 Give matching views the same ID and namespace; navigation drives the transition.
 

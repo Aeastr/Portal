@@ -21,6 +21,6 @@ a brief hold, and closing. Add frames during the Matte edit.
 
 Keep the original recordings and export the final clips as MP4 locally. Convert finished
 clips into short looping GIFs, save them here (for example, `wheel.gif`), and reference
-their repository paths in the README. Stack the two previews vertically, each centered
-with an image width of 600 and automatic height.
+their repository paths in the README. Put `wheel.gif` in the Lift section and `morph.gif`
+in the Shared elements section, each centered with an image width of 600 and automatic height.
 Upload full-quality videos separately to GitHub only when a video link is needed.
