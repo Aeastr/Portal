@@ -235,8 +235,8 @@ final class SharedElementRegistry {
                 return coordinator.view(forKey: viewKey).map { endpoint.anchor.isDescendant(of: $0) } ?? false
             }
         }
-        for candidate in [endpoint.enclosingTransition, endpoint.appearanceTransition].compactMap({ $0 }) {
-            if accepts(candidate) { return candidate }
+        for candidate in [endpoint.enclosingTransition, endpoint.appearanceTransition].compactMap({ $0 }) where accepts(candidate) {
+            return candidate
         }
         // Representables can acquire their window before UIKit establishes their
         // controller parent. The actual window still knows the active page transition.

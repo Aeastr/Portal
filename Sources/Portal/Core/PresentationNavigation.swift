@@ -45,9 +45,9 @@ enum PresentationNavigation {
                 var otherBranch = other
                 while let next = otherBranch.superview, next !== parent { otherBranch = next }
                 guard otherBranch !== view,
-                      let a = parent.subviews.firstIndex(of: view),
-                      let b = parent.subviews.firstIndex(of: otherBranch) else { return false }
-                return a > b
+                      let candidateIndex = parent.subviews.firstIndex(of: view),
+                      let otherIndex = parent.subviews.firstIndex(of: otherBranch) else { return false }
+                return candidateIndex > otherIndex
             }
             branch = parent
         }

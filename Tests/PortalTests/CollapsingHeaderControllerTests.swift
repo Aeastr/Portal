@@ -56,13 +56,13 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         let first = UIViewController(), second = UIViewController()
         let firstNavigation = UINavigationController(rootViewController: first)
         let secondNavigation = UINavigationController(rootViewController: second)
-        let a = UIViewController(), b = UIViewController()
-        first.addChild(a)
-        second.addChild(b)
-        XCTAssertTrue(PresentationNavigation.screen(containing: a) === first)
-        XCTAssertTrue(PresentationNavigation.screen(containing: b) === second)
-        XCTAssertFalse(PresentationNavigation.contains(a, in: secondNavigation))
-        XCTAssertTrue(PresentationNavigation.contains(a, in: firstNavigation))
+        let firstChild = UIViewController(), secondChild = UIViewController()
+        first.addChild(firstChild)
+        second.addChild(secondChild)
+        XCTAssertTrue(PresentationNavigation.screen(containing: firstChild) === first)
+        XCTAssertTrue(PresentationNavigation.screen(containing: secondChild) === second)
+        XCTAssertFalse(PresentationNavigation.contains(firstChild, in: secondNavigation))
+        XCTAssertTrue(PresentationNavigation.contains(firstChild, in: firstNavigation))
     }
 
     func testOcclusionUsesActualSiblingOrder() {

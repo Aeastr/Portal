@@ -106,7 +106,7 @@ This project uses SwiftLint to maintain consistent code style. Run checks with:
 swiftlint lint --config .swiftlint.yml
 
 # Auto-fix issues where possible
-swiftlint autocorrect --config .swiftlint.yml
+swiftlint lint --fix --config .swiftlint.yml
 
 # Or use the provided script
 ./.scripts/run-swiftlint.sh

@@ -128,7 +128,7 @@ final class SharedElementFlight {
             }
             PresentationAnimation.animate(animation, changes: { [self] in
                 progressView.center.x = 1_000
-            }) { [self] in finish(cancelled: false) }
+            }, completion: { [self] in finish(cancelled: false) })
         } else {
             finish(cancelled: false)
         }
