@@ -19,8 +19,7 @@
 ## Preview
 
 <p align="center">
-
-  <img width="600" height="675" alt="Portal Lift expanding a wheel picker above its layout" width="600" src="https://github.com/user-attachments/assets/e4e85ffb-71ad-4255-88dd-d74f5b6696aa" />
+  <img src="https://github.com/user-attachments/assets/e4e85ffb-71ad-4255-88dd-d74f5b6696aa" alt="Portal Lift expanding a wheel picker above its layout" width="600">
 </p>
 
 ## Installation
