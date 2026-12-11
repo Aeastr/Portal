@@ -32,11 +32,11 @@ Upgrading from 6.1? Replace the separate products with `Portal`, then update you
 
 ## Components
 
-| Component | Use |
-| --- | --- |
-| [Lift](#lift) | Expand live content above its layout. |
-| [Shared elements](#shared-elements) | Transition matching views between screens. |
-| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. |
+| Component | Use | iOS / iPadOS |
+| --- | --- | --- |
+| [Lift](#lift) | Expand live content above its layout. | 16+ |
+| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ |
+| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ |
 
 ## Lift
 
