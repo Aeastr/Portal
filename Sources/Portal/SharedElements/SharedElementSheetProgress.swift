@@ -5,7 +5,7 @@ import CoreGraphics
 /// change is not an animation from the shared element's destination to its source.
 struct SharedElementSheetProgress {
     // UIKit can settle a floating sheet inside or beyond the window edge. Map the
-    // remaining travel from the last drag sample, preserving spring overshoot.
+    // remaining travel from rest or the last drag, preserving spring overshoot.
     struct Release {
         private var lastDrag: Sample?
         private var endDisplacement: CGFloat?
@@ -16,18 +16,21 @@ struct SharedElementSheetProgress {
                 endDisplacement = nil
                 return sample
             }
-            guard let drag = lastDrag, drag.progress < 1 else { return sample }
+            // Taps and programmatic dismissals never supply a drag sample.
+            let startProgress = lastDrag?.progress ?? 0
+            let startDisplacement = lastDrag?.displacement ?? 0
+            guard startProgress < 1 else { return sample }
             // An inset sheet can stop at its resting bottom (670 on a
             // 678-point Duo). Ignore intermediate model positions until
             // the sheet has cleared its resting bounds or the window.
             if endDisplacement == nil, modelDisplacement.isFinite,
                modelDisplacement >= min(sample.travel, sample.restingHeight) - 0.001,
-               modelDisplacement > drag.displacement + 1 {
+               modelDisplacement > startDisplacement + 1 {
                 endDisplacement = modelDisplacement
             }
             guard let endDisplacement else { return sample }
-            let fraction = (sample.displacement - drag.displacement) / (endDisplacement - drag.displacement)
-            return Sample(progress: drag.progress + (1 - drag.progress) * fraction,
+            let fraction = (sample.displacement - startDisplacement) / (endDisplacement - startDisplacement)
+            return Sample(progress: startProgress + (1 - startProgress) * fraction,
                           displacement: sample.displacement, travel: sample.travel, restingHeight: sample.restingHeight)
         }
     }
