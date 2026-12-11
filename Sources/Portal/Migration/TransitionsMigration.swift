@@ -25,7 +25,7 @@ public enum PortalRole { case source, destination }
 @available(iOS 14.0, macOS 11.0, *)
 public struct Portal<Content: View>: View {
     public init<ID: Hashable>(id: ID, source: Bool = true, namespace: Namespace.ID,
-                             groupID: String? = nil, @ViewBuilder content: () -> Content) {}
+                              groupID: String? = nil, @ViewBuilder content: () -> Content) {}
     public var body: some View { EmptyView() }
 }
 
@@ -39,11 +39,11 @@ public extension View {
 
     @available(*, unavailable, message: "Remove .portalTransition and its layer builder. Matching sharedElementSource/sharedElementDestination markers follow navigation. Use Lift(isPresented:) for persistent lifted content.")
     func portalTransition<ID: Hashable, Layer: View>(id: ID, in namespace: Namespace.ID,
-        isActive: Binding<Bool>, animation: Animation = .default,
-        completion: @escaping (Bool) -> Void = { _ in }, @ViewBuilder layerView: () -> Layer) -> some View { self }
+                                                     isActive: Binding<Bool>, animation: Animation = .default,
+                                                     completion: @escaping (Bool) -> Void = { _ in }, @ViewBuilder layerView: () -> Layer) -> some View { self }
 
     @available(*, unavailable, message: "Remove .portalTransition and its layer builder. Apply sharedElementSource/sharedElementDestination using the item's ID; presentation drives the transition.")
     func portalTransition<Item: Identifiable, Layer: View>(item: Binding<Item?>, in namespace: Namespace.ID,
-        animation: Animation = .default, completion: @escaping (Bool) -> Void = { _ in },
-        @ViewBuilder layerView: (Item) -> Layer) -> some View { self }
+                                                           animation: Animation = .default, completion: @escaping (Bool) -> Void = { _ in },
+                                                           @ViewBuilder layerView: (Item) -> Layer) -> some View { self }
 }

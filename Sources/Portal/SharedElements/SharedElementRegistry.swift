@@ -139,7 +139,7 @@ final class SharedElementRegistry {
     func willDisappear(_ endpoint: any SharedElementEndpoint) {
         let nativeCoordinator = coordinator(for: endpoint)
         PortalDiagnosticsRecorder.record("willDisappear", ["endpoint": PortalDiagnosticsRecorder.endpoint(endpoint),
-            "coordinator": PortalDiagnosticsRecorder.identifier(nativeCoordinator as AnyObject?)])
+                                                           "coordinator": PortalDiagnosticsRecorder.identifier(nativeCoordinator as AnyObject?)])
         if let nativeCoordinator { _ = capture(nativeCoordinator) }
         guard endpoint.role == .destination, let pair = pairs[endpoint.key],
               pair.destination.value === endpoint else { return }

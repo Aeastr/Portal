@@ -18,7 +18,7 @@ struct SharedElementPageProgress {
                 // full travel once, then measure what is actually onscreen.
                 guard percentComplete.isFinite, percentComplete > 0.000001 else { return nil }
                 end = PresentationGeometry.interpolate(from: startFrame, to: modelFrame,
-                                                        progress: 1 / percentComplete)
+                                                       progress: 1 / percentComplete)
             } else {
                 end = modelFrame
             }

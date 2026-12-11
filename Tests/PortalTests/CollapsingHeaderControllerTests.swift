@@ -78,18 +78,18 @@ final class CollapsingHeaderControllerTests: XCTestCase {
 
     func testHeaderMeasuresImageEvenWhenOnlyTitleCollapses() {
         let configuration = CollapsingHeaderConfiguration(title: "Photos", subtitle: "Collection",
-            compact: .title, layout: .horizontal, snapping: .none, hasAccessory: true)
+                                                          compact: .title, layout: .horizontal, snapping: .none, hasAccessory: true)
         let controller = CollapsingHeaderController(configuration: configuration,
-            content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 64), environment: EnvironmentValues()))
+                                                    content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 64), environment: EnvironmentValues()))
         let size = controller.measure(width: 360)
         XCTAssertGreaterThan(size.height, 64 + 12 + 30)
         XCTAssertEqual(size.width, 360)
         let original = controller.accessory
         controller.configure(configuration: configuration,
-            content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 64), environment: EnvironmentValues()))
+                             content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 64), environment: EnvironmentValues()))
         XCTAssertTrue(controller.accessory === original)
         controller.configure(configuration: configuration,
-            content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 144), environment: EnvironmentValues()))
+                             content: HostedContentRoot(content: Color.blue.frame(width: 64, height: 144), environment: EnvironmentValues()))
         XCTAssertEqual(controller.measure(width: 360).height - size.height, 80, accuracy: 0.5)
         controller.detach()
     }
@@ -186,7 +186,7 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         init() {
             navigation = UINavigationController(rootViewController: page)
             header = CollapsingHeaderController(configuration: .init(title: "Photos", subtitle: "Collection",
-                compact: .titleAndAccessory, layout: .horizontal, snapping: .none, hasAccessory: true),
+                                                                     compact: .titleAndAccessory, layout: .horizontal, snapping: .none, hasAccessory: true),
                 content: HostedContentRoot(content: AnyView(Color.blue.frame(width: 64, height: 64)), environment: EnvironmentValues()))
             page.navigationItem.titleView = priorTitle
             page.navigationItem.title = "Original"
@@ -261,8 +261,8 @@ final class CollapsingHeaderControllerTests: XCTestCase {
             return true
         }
         func animateAlongsideTransition(in view: UIView?,
-            animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
-            completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool {
+                                        animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
+                                        completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool {
             animate(alongsideTransition: animation, completion: completion)
         }
         func complete(cancelled: Bool) {

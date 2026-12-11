@@ -75,7 +75,7 @@ final class PresentationPlacementTests: XCTestCase {
         let tabsWithClearance = CGRect(x: 692, y: 620, width: 116, height: 288)
         let frame = CGRect(x: 715, y: 200, width: 70, height: 334)
         let result = PresentationPlacement.fitting(frame, inside: window,
-            obstacles: [statusWithClearance, tabsWithClearance], preferredMovementAxis: .vertical)
+                                                   obstacles: [statusWithClearance, tabsWithClearance], preferredMovementAxis: .vertical)
         XCTAssertEqual(result, CGRect(x: 715, y: 286, width: 70, height: 334))
     }
 
@@ -127,20 +127,20 @@ final class PresentationPlacementTests: XCTestCase {
     func testDivisionKeepsTheLiftInItsSourcePane() {
         let division = CGRect(x: 395, y: 0, width: 10, height: 900)
         let left = PresentationPlacement.pane(containing: CGRect(x: 100, y: 40, width: 48, height: 48),
-                                             inside: window, divisions: [division])
-        let right = PresentationPlacement.pane(containing: CGRect(x: 650, y: 40, width: 48, height: 48),
                                               inside: window, divisions: [division])
+        let right = PresentationPlacement.pane(containing: CGRect(x: 650, y: 40, width: 48, height: 48),
+                                               inside: window, divisions: [division])
         XCTAssertEqual(left, CGRect(x: 0, y: 0, width: 395, height: 900))
         XCTAssertEqual(right, CGRect(x: 405, y: 0, width: 395, height: 900))
         let result = PresentationPlacement.fitting(CGRect(x: 300, y: 100, width: 318, height: 70),
-                                                  inside: left, obstacles: [division])
+                                                   inside: left, obstacles: [division])
         XCTAssertTrue(left.contains(result))
     }
 
     func testHorizontalDivisionKeepsTheSourceBelowTheHinge() {
         let division = CGRect(x: 0, y: 440, width: 800, height: 20)
         let pane = PresentationPlacement.pane(containing: CGRect(x: 200, y: 600, width: 48, height: 48),
-                                             inside: window, divisions: [division])
+                                              inside: window, divisions: [division])
         XCTAssertEqual(pane, CGRect(x: 0, y: 460, width: 800, height: 440))
     }
 
@@ -155,7 +155,7 @@ final class PresentationPlacementTests: XCTestCase {
     func testInvalidAndOffscreenObstaclesAreIgnored() {
         let frame = CGRect(x: 100, y: 100, width: 200, height: 200)
         XCTAssertEqual(PresentationPlacement.fitting(frame, inside: window,
-            obstacles: [.null, .infinite, .zero, CGRect(x: 900, y: 0, width: 30, height: 30)]), frame)
+                                                     obstacles: [.null, .infinite, .zero, CGRect(x: 900, y: 0, width: 30, height: 30)]), frame)
     }
 
     func testDestinationIsResolvedUsingTheFinalSizeBeforeTheFlight() {
@@ -172,7 +172,7 @@ final class PresentationPlacementTests: XCTestCase {
 
     func testSubpixelLayoutNoiseDoesNotRetargetAFlight() {
         let original = PresentationPlacementPlan.Context(source: CGRect(x: 300, y: 80, width: 48, height: 48),
-                                                        bounds: window, obstacles: [])
+                                                         bounds: window, obstacles: [])
         var plan = PresentationPlacementPlan(contentSize: CGSize(width: 334, height: 74), context: original)
         let destination = plan.frame
         for jitter in [-0.1, 0.1, -0.01, 0.01] {
@@ -185,7 +185,7 @@ final class PresentationPlacementTests: XCTestCase {
 
     func testARealKeyboardChangeRetargetsTheSameFinalContentSize() {
         var context = PresentationPlacementPlan.Context(source: CGRect(x: 300, y: 650, width: 48, height: 48),
-                                                       bounds: window, obstacles: [])
+                                                        bounds: window, obstacles: [])
         var plan = PresentationPlacementPlan(contentSize: CGSize(width: 100, height: 318), context: context)
         let original = plan.frame
         context.obstacles = [CGRect(x: 0, y: 600, width: 800, height: 300)]
@@ -199,7 +199,7 @@ final class PresentationPlacementTests: XCTestCase {
 
     func testActualSourceMovementChangesTheDestinationWithoutResizingContent() {
         var context = PresentationPlacementPlan.Context(source: CGRect(x: 300, y: 300, width: 48, height: 48),
-                                                       bounds: window, obstacles: [])
+                                                        bounds: window, obstacles: [])
         var plan = PresentationPlacementPlan(contentSize: CGSize(width: 334, height: 74), context: context)
         let initial = plan.frame
         context.source.origin.y += 80

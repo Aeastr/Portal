@@ -32,8 +32,8 @@ public extension View {
 
     @available(*, unavailable, message: "Move the accessory closure into CollapsingHeader(title, subtitle:, compact: .titleAndAccessory) { ... } inside the scroll view.")
     func portalHeader<Accessory: View>(id: String = "default", title: String, subtitle: String,
-                      displays: Set<PortalHeaderDisplayComponent> = [.title], layout: AccessoryLayout = .horizontal,
-                      snappingBehavior: SnappingBehavior = .directional,
-                      sourceTitleFont: Font = .title.weight(.semibold), destinationTitleFont: Font = .headline,
-                      @ViewBuilder accessory: () -> Accessory) -> some View { self }
+                                       displays: Set<PortalHeaderDisplayComponent> = [.title], layout: AccessoryLayout = .horizontal,
+                                       snappingBehavior: SnappingBehavior = .directional,
+                                       sourceTitleFont: Font = .title.weight(.semibold), destinationTitleFont: Font = .headline,
+                                       @ViewBuilder accessory: () -> Accessory) -> some View { self }
 }

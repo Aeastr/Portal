@@ -86,14 +86,14 @@ final class PresentationLayerTests: XCTestCase {
         XCTAssertTrue(continuity.window === window)
         continuity.isRecording = true
         controller.configure(content: root, isPresented: true, binding: binding,
-            dismissal: .outsideInteraction, placement: .source(), transaction: Transaction())
+                             dismissal: .outsideInteraction, placement: .source(), transaction: Transaction())
         XCTAssertTrue(controller.hosting === originalHost)
         XCTAssertEqual(controller.sizeThatFits(.unspecified), CGSize(width: 88, height: 52))
         XCTAssertTrue(controller.lifetime.occupiesPresentationLayer)
         XCTAssertTrue(controller.hosting.parent === controller)
         XCTAssertFalse(continuity.lostWindow, "Lifting must not detach the live touch hierarchy from its window")
         controller.configure(content: root, isPresented: false, binding: binding,
-            dismissal: .outsideInteraction, placement: .source(), transaction: Transaction())
+                             dismissal: .outsideInteraction, placement: .source(), transaction: Transaction())
         XCTAssertTrue(controller.hosting === originalHost)
         XCTAssertTrue(controller.hosting.view.superview === controller.anchor)
         XCTAssertFalse(controller.lifetime.occupiesPresentationLayer)

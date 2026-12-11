@@ -76,7 +76,7 @@ final class LiftTabBarGeometryTests: XCTestCase {
         XCTAssertEqual(aligned.obstacles, [bar.insetBy(dx: -8, dy: -8)])
         XCTAssertEqual(aligned.preferredMovementAxis, .vertical)
         let central = LiftAvoidanceResolver.resolve(policy, in: surface, window: window,
-            source: source.offsetBy(dx: -400, dy: 0), contentSize: size, tabBars: [bar])
+                                                    source: source.offsetBy(dx: -400, dy: 0), contentSize: size, tabBars: [bar])
         XCTAssertNil(central.preferredMovementAxis)
     }
 

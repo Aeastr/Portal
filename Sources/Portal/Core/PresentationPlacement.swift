@@ -145,8 +145,8 @@ struct PresentationPlacementPlan {
 
     private static func resolve(contentSize: CGSize, context: Context) -> CGRect {
         let proposed = PresentationGeometry.alignedFrame(size: contentSize,
-            source: context.centered ? context.bounds : context.source,
-            anchor: context.centered ? CGPoint(x: 0.5, y: 0.5) : context.anchor)
+                                                         source: context.centered ? context.bounds : context.source,
+                                                         anchor: context.centered ? CGPoint(x: 0.5, y: 0.5) : context.anchor)
             .offsetBy(dx: context.offset.width, dy: context.offset.height)
         return PresentationPlacement.fitting(proposed, inside: context.bounds, obstacles: context.obstacles,
                                              preferredMovementAxis: context.preferredMovementAxis)

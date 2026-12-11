@@ -76,13 +76,13 @@ private struct CollapsingHeaderRepresentable<Accessory: View>: UIViewRepresentab
 
     func makeUIView(context: Context) -> CollapsingHeaderSourceView<Accessory> {
         let controller = CollapsingHeaderController(configuration: configuration,
-            content: HostedContentRoot(content: accessory, environment: context.environment))
+                                                    content: HostedContentRoot(content: accessory, environment: context.environment))
         return CollapsingHeaderSourceView(controller: controller)
     }
 
     func updateUIView(_ view: CollapsingHeaderSourceView<Accessory>, context: Context) {
         view.controller.configure(configuration: configuration,
-            content: HostedContentRoot(content: accessory, environment: context.environment,
+                                  content: HostedContentRoot(content: accessory, environment: context.environment,
                                        transaction: context.transaction))
     }
 

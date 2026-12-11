@@ -174,10 +174,10 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         sourceFrames.accessory = CGRect(x: (width - imageSize.width) / 2, y: 0, width: imageSize.width, height: imageSize.height)
         let titleSize = textSize(configuration.title, font: expandedFont, width: available, lines: 2)
         sourceFrames.title = CGRect(x: (width - titleSize.width) / 2,
-            y: imageSize.height > 0 ? imageSize.height + 12 : 0, width: titleSize.width, height: titleSize.height)
+                                    y: imageSize.height > 0 ? imageSize.height + 12 : 0, width: titleSize.width, height: titleSize.height)
         let subtitleSize = textSize(configuration.subtitle ?? "", font: subtitleFont, width: available, lines: 0)
         subtitleFrame = CGRect(x: (width - subtitleSize.width) / 2,
-            y: sourceFrames.title.maxY + (subtitleSize.height > 0 ? 4 : 0), width: subtitleSize.width, height: subtitleSize.height)
+                               y: sourceFrames.title.maxY + (subtitleSize.height > 0 ? 4 : 0), width: subtitleSize.width, height: subtitleSize.height)
         measuredSize = CGSize(width: width, height: subtitleFrame.maxY)
         needsMeasurement = false
         return measuredSize
@@ -186,7 +186,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     private func textSize(_ text: String, font: UIFont, width: CGFloat, lines: Int) -> CGSize {
         guard !text.isEmpty else { return .zero }
         let rect = (text as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
-            options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil)
+                                                   options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil)
         return CGSize(width: min(width, ceil(rect.width)),
                       height: lines > 0 ? min(ceil(rect.height), ceil(font.lineHeight * CGFloat(lines))) : ceil(rect.height))
     }
@@ -269,15 +269,15 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
             let total = titleWidth + imageSize.width + gap
             let origin = (width - total) / 2
             destinationFrames.accessory = CGRect(x: rtl ? origin + titleWidth + gap : origin,
-                y: (actualHeight - imageSize.height) / 2, width: imageSize.width, height: imageSize.height)
+                                                 y: (actualHeight - imageSize.height) / 2, width: imageSize.width, height: imageSize.height)
             destinationFrames.title = CGRect(x: rtl ? origin : origin + imageSize.width + gap,
-                y: (actualHeight - titleSize.height) / 2, width: titleWidth, height: titleSize.height)
+                                             y: (actualHeight - titleSize.height) / 2, width: titleWidth, height: titleSize.height)
         } else {
             let origin = (actualHeight - natural.height) / 2
             destinationFrames.accessory = CGRect(x: (width - imageSize.width) / 2, y: origin,
-                width: imageSize.width, height: imageSize.height)
+                                                 width: imageSize.width, height: imageSize.height)
             destinationFrames.title = CGRect(x: (width - titleWidth) / 2, y: origin + imageSize.height + gap,
-                width: titleWidth, height: titleSize.height)
+                                             width: titleWidth, height: titleSize.height)
         }
     }
 
@@ -305,7 +305,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     private func snapIfNeeded() {
         guard configuration.snapping != .none, let layout, let scrollView = scroll.scrollView,
               let offset = layout.snapOffset(from: scroll.offset,
-                towardEnd: configuration.snapping == .directional ? towardEnd : nil, maximum: scroll.maximumOffset) else { return }
+                                             towardEnd: configuration.snapping == .directional ? towardEnd : nil, maximum: scroll.maximumOffset) else { return }
         scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: offset - scrollView.adjustedContentInset.top),
                                     animated: !environment.accessibilityReduceMotion)
     }
@@ -340,9 +340,9 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         let compact = CollapsingHeaderLayout.Frames(title: destination.convert(destinationFrames.title, to: nav.view),
                                                     accessory: destination.convert(destinationFrames.accessory, to: nav.view))
         let plan = CollapsingHeaderLayout(expanded: expanded, compact: compact,
-            movesTitle: configuration.movesTitle, movesAccessory: configuration.movesAccessory,
-            toolbarBottom: nav.navigationBar.convert(nav.navigationBar.bounds, to: nav.view).maxY,
-            gap: configuration.layout == .horizontal ? 8 : 2)
+                                          movesTitle: configuration.movesTitle, movesAccessory: configuration.movesAccessory,
+                                          toolbarBottom: nav.navigationBar.convert(nav.navigationBar.bounds, to: nav.view).maxY,
+                                          gap: configuration.layout == .horizontal ? 8 : 2)
         layout = plan
         progress = plan.progress(at: offset)
         subtitleLabel.alpha = 1 - progress
@@ -437,9 +437,9 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
         let page = owner.view!
         let captured = restingFrames ?? frames(in: page)
         let record = Navigation(coordinator: coordinator, page: page,
-            other: coordinator.view(forKey: leaving ? .to : .from), frames: captured,
-            font: restingFont ?? titleLabel.font, floats: progress > 0 && progress < 1,
-            configuration: configuration, accessorySize: sourceFrames.accessory.size)
+                                other: coordinator.view(forKey: leaving ? .to : .from), frames: captured,
+                                font: restingFont ?? titleLabel.font, floats: progress > 0 && progress < 1,
+                                configuration: configuration, accessorySize: sourceFrames.accessory.size)
         navigation = record
         navigationGeneration += 1
         let generation = navigationGeneration

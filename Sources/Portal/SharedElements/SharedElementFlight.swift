@@ -303,7 +303,7 @@ final class SharedElementFlight {
         pendingHandoff?.cancel()
         pendingHandoff = nil
         PortalDiagnosticsRecorder.record("flightFinish", ["flight": entryID.uuidString, "cancelled": cancelled,
-            "renderedFrame": NSCoder.string(for: renderedFrame)])
+                                                          "renderedFrame": NSCoder.string(for: renderedFrame)])
         displayLink.stop()
         nativeTransition?.removeSampleObserver(id: entryID)
         progress.finish()

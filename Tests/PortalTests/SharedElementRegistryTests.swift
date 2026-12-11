@@ -307,8 +307,8 @@ final class SharedElementRegistryTests: XCTestCase {
         }
 
         func animateAlongsideTransition(in view: UIView?,
-            animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
-            completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool {
+                                        animation: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?,
+                                        completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?) -> Bool {
             animate(alongsideTransition: animation, completion: completion)
         }
 

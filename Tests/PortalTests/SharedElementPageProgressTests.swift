@@ -15,7 +15,7 @@ final class SharedElementPageProgressTests: XCTestCase {
         ]
         for sample in samples {
             let measured = try XCTUnwrap(page.sample(modelFrame: frame(x: -140), visibleFrame: frame(x: sample.pageX),
-                                                      isInteractive: false, percentComplete: 0))
+                                                     isInteractive: false, percentComplete: 0))
             playhead.sample(page: measured, layer: nil, probe: sample.probe, interactive: nil)
             // The outgoing page has a shorter parallax travel, but must agree
             // with the independently measured incoming page's full-width travel.
@@ -35,7 +35,7 @@ final class SharedElementPageProgressTests: XCTestCase {
         var corrected: [Double] = []
         for (pageX, probe) in [(184.08362794399534, 0.38351500034332275), (286.23370393692539, 0.8600373268127441)] {
             let measured = try XCTUnwrap(page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: pageX),
-                                                      isInteractive: false, percentComplete: 0.7124463519313303))
+                                                     isInteractive: false, percentComplete: 0.7124463519313303))
             playhead.sample(page: measured, layer: nil, probe: probe, interactive: nil)
             corrected.append(playhead.value)
         }
@@ -51,7 +51,7 @@ final class SharedElementPageProgressTests: XCTestCase {
         let source = CGRect(x: 40, y: 134, width: 72, height: 72)
         for x in [550.39146012163246, 750.38599776842739, 727.62385841425862, 477.9895201319855, 466.0] {
             let raw = try XCTUnwrap(page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: x),
-                                               isInteractive: false, percentComplete: 0.7))
+                                                isInteractive: false, percentComplete: 0.7))
             playhead.sample(page: raw, layer: nil, probe: nil, interactive: nil)
             XCTAssertEqual(playhead.value, x / 466, accuracy: 0.000001)
             let tile = SharedElementFlightGeometry.frame(from: destination, to: source, progress: playhead.value)

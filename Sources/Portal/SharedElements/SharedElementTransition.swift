@@ -49,8 +49,8 @@ final class SharedElementTransition {
             // view. Keep its resting top and full offscreen travel throughout
             // dragging, release, cancellation, and upward rubber-banding.
             sheetMotion = SheetMotion(view: view, window: window,
-                progress: SharedElementSheetProgress(restingFrame: view.convert(view.bounds, to: window),
-                                                      containerFrame: window.bounds))
+                                      progress: SharedElementSheetProgress(restingFrame: view.convert(view.bounds, to: window),
+                                                                           containerFrame: window.bounds))
         }
         for layer in candidateLayers() {
             baseline[ObjectIdentifier(layer)] = Dictionary(uniqueKeysWithValues: Self.paths.compactMap { path in
@@ -126,7 +126,7 @@ final class SharedElementTransition {
             interactionChanged(coordinator)
         }
         let pageProgress = pageMotion?.sample(isInteractive: coordinator.isInteractive,
-                                             percentComplete: Double(coordinator.percentComplete))
+                                              percentComplete: Double(coordinator.percentComplete))
         if pageProgress != nil { followsPage = true }
         sheetSample = tracksSheetDismissal ? sheetMotion?.sample() : nil
         if sheetSample != nil { followsSheet = true }
@@ -293,10 +293,10 @@ final class SharedElementTransition {
     private static func animationDiagnostics(_ animation: CAAnimation?) -> [String: Any] {
         guard let animation else { return [:] }
         var result: [String: Any] = ["class": String(describing: type(of: animation)),
-            "duration": PortalDiagnosticsRecorder.number(animation.duration),
-            "beginTime": PortalDiagnosticsRecorder.number(animation.beginTime),
-            "timeOffset": PortalDiagnosticsRecorder.number(animation.timeOffset),
-            "speed": PortalDiagnosticsRecorder.number(Double(animation.speed))]
+                                     "duration": PortalDiagnosticsRecorder.number(animation.duration),
+                                     "beginTime": PortalDiagnosticsRecorder.number(animation.beginTime),
+                                     "timeOffset": PortalDiagnosticsRecorder.number(animation.timeOffset),
+                                     "speed": PortalDiagnosticsRecorder.number(Double(animation.speed))]
         if let property = animation as? CAPropertyAnimation {
             result["path"] = property.keyPath
             result["additive"] = property.isAdditive

@@ -6,7 +6,7 @@ final class PresentationGeometryTests: XCTestCase {
     func testExpandedContentKeepsItsSourceCenter() {
         let source = CGRect(x: 100, y: 200, width: 88, height: 52)
         let result = PresentationGeometry.alignedFrame(size: CGSize(width: 318, height: 70),
-            source: source, anchor: CGPoint(x: 0.5, y: 0.5))
+                                                       source: source, anchor: CGPoint(x: 0.5, y: 0.5))
         XCTAssertEqual(result.midX, source.midX)
         XCTAssertEqual(result.midY, source.midY)
         XCTAssertEqual(source.size, CGSize(width: 88, height: 52))
@@ -15,7 +15,7 @@ final class PresentationGeometryTests: XCTestCase {
     func testTopLeadingPlacementPreservesOrigin() {
         let source = CGRect(x: 80, y: 120, width: 40, height: 50)
         let result = PresentationGeometry.alignedFrame(size: CGSize(width: 200, height: 300),
-            source: source, anchor: .zero)
+                                                       source: source, anchor: .zero)
         XCTAssertEqual(result.origin, source.origin)
     }
 
@@ -36,7 +36,7 @@ final class PresentationGeometryTests: XCTestCase {
 
     func testSpringOvershootIsNotClamped() {
         let result = PresentationGeometry.interpolate(from: CGRect(x: 0, y: 0, width: 50, height: 40),
-            to: CGRect(x: 100, y: 200, width: 100, height: 80), progress: 1.1)
+                                                      to: CGRect(x: 100, y: 200, width: 100, height: 80), progress: 1.1)
         XCTAssertEqual(result.minX, 110, accuracy: 0.001)
         XCTAssertEqual(result.width, 105, accuracy: 0.001)
     }

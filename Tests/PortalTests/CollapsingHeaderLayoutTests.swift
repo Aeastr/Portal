@@ -23,7 +23,7 @@ final class CollapsingHeaderLayoutTests: XCTestCase {
         larger.accessory.size.height = 144
         larger.title.origin.y += 80
         let second = CollapsingHeaderLayout(expanded: larger, compact: compact,
-            movesTitle: true, movesAccessory: true, toolbarBottom: 88)
+                                            movesTitle: true, movesAccessory: true, toolbarBottom: 88)
         XCTAssertEqual(second.end - first.end, 80)
     }
 
@@ -49,7 +49,7 @@ final class CollapsingHeaderLayoutTests: XCTestCase {
                     target.accessory.origin.x = target.title.maxX + 8
                 }
                 let plan = CollapsingHeaderLayout(expanded: source, compact: target,
-                    movesTitle: true, movesAccessory: true, toolbarBottom: 88)
+                                                  movesTitle: true, movesAccessory: true, toolbarBottom: 88)
                 var previousY = CGFloat.greatestFiniteMagnitude
                 for step in 0...200 {
                     let offset = plan.start + (plan.end - plan.start) * CGFloat(step) / 200
@@ -95,7 +95,7 @@ final class CollapsingHeaderLayoutTests: XCTestCase {
 
     func testAccessoryOnlyLeavesTitleInScrollHierarchy() {
         let plan = CollapsingHeaderLayout(expanded: expanded, compact: compact,
-            movesTitle: false, movesAccessory: true, toolbarBottom: 88)
+                                          movesTitle: false, movesAccessory: true, toolbarBottom: 88)
         XCTAssertEqual(plan.frames(at: plan.end).title, expanded.title.offsetBy(dx: 0, dy: -plan.end))
         XCTAssertEqual(plan.frames(at: plan.end).accessory, compact.accessory)
     }

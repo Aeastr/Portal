@@ -71,7 +71,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         var environment = content.environment
         environment.liftGeometry = geometry
         hosting.rootView = HostedContentRoot(content: content.content, environment: environment,
-                                            transaction: content.transaction)
+                                             transaction: content.transaction)
         onWindowChange = { [weak self] in self?.windowChanged() }
         onContentSizeChange = { [weak self] in
             guard let self else { return }
@@ -98,7 +98,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         let changed = desiredPresentation != isPresented
         if changed || isTransitioning {
             recordDiagnostics("liftConfigure", ["requestedPresentation": isPresented, "changed": changed,
-                "hasAnimation": transaction.animation != nil, "disablesAnimations": transaction.disablesAnimations])
+                                                "hasAnimation": transaction.animation != nil, "disablesAnimations": transaction.disablesAnimations])
         }
         if changed || !isTransitioning { needsMeasurement = true }
         if changed {
@@ -219,7 +219,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             let tabBars = avoidance.areas.contains(.tabBar)
                 ? LiftTabBarGeometry.frames(in: surface, window: window) : []
             let initialLayout = LiftAvoidanceResolver.resolve(avoidance, in: surface, window: window,
-                source: source, contentSize: destination?.contentSize ?? source.size, tabBars: tabBars)
+                                                              source: source, contentSize: destination?.contentSize ?? source.size, tabBars: tabBars)
             let limits = initialLayout.bounds
             guard PresentationGeometry.isUsable(limits) else { return }
             let measure = force || destination == nil || measurementProposal != limits.size ||
@@ -233,7 +233,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
                 needsMeasurement = false
             } else { size = destination!.contentSize }
             let layout = LiftAvoidanceResolver.resolve(avoidance, in: surface, window: window,
-                                                      source: source, contentSize: size, tabBars: tabBars)
+                                                       source: source, contentSize: size, tabBars: tabBars)
             var context = PresentationPlacementPlan.Context(source: source, bounds: layout.bounds,
                                                             obstacles: layout.obstacles)
             switch placement {
@@ -265,9 +265,9 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         let generation = lifetime.setPresented(desiredPresentation)
         lastDiagnosticFrame = 0
         recordDiagnostics("liftAnimationStart", ["generation": generation,
-            "hasAnimation": presentationTransaction.animation != nil,
-            "disablesAnimations": presentationTransaction.disablesAnimations,
-            "reduceMotion": hosting.rootView.environment.accessibilityReduceMotion])
+                                                 "hasAnimation": presentationTransaction.animation != nil,
+                                                 "disablesAnimations": presentationTransaction.disablesAnimations,
+                                                 "reduceMotion": hosting.rootView.environment.accessibilityReduceMotion])
         let completion = { [weak self] in
             guard let self else { return }
             let accepted = self.lifetime.complete(generation: generation)
@@ -328,8 +328,8 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         let elapsed = lastDiagnosticFrame == 0 ? 0 : (now - lastDiagnosticFrame) * 1_000
         lastDiagnosticFrame = now
         recordDiagnostics("liftFrame", ["millisecondsSincePreviousFrame": elapsed,
-            "clockOpacity": completionClock.layer.presentation().map { PortalDiagnosticsRecorder.number(Double($0.opacity)) } ?? NSNull(),
-            "animationKeys": hosting.viewIfLoaded?.layer.animationKeys() ?? []])
+                                        "clockOpacity": completionClock.layer.presentation().map { PortalDiagnosticsRecorder.number(Double($0.opacity)) } ?? NSNull(),
+                                        "animationKeys": hosting.viewIfLoaded?.layer.animationKeys() ?? []])
     }
 
     private func recordDiagnostics(_ event: String, _ details: @autoclosure () -> [String: Any] = [:]) {

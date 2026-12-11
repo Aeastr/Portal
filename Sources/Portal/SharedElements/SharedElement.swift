@@ -12,7 +12,7 @@ public extension View {
     /// `hidesWhilePresented` to `false` to reveal it after the opening animation.
     /// Both endpoints are hidden during the transition itself.
     func sharedElementSource<ID: Hashable>(id: ID, in namespace: Namespace.ID,
-                                          hidesWhilePresented: Bool = true) -> some View {
+                                           hidesWhilePresented: Bool = true) -> some View {
         SharedElementRepresentable(content: self, key: .init(id: AnyHashable(id), namespace: namespace),
                                    role: .source, hidesWhilePresented: hidesWhilePresented)
     }
