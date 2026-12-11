@@ -9,10 +9,9 @@
 //
 
 import SwiftUI
-import Chronicle
 
 /// Layout style for accessory view positioning in the navigation bar.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public enum AccessoryLayout: Sendable {
     /// Accessory positioned horizontally (side by side with title)
     case horizontal
@@ -21,7 +20,7 @@ public enum AccessoryLayout: Sendable {
 }
 
 /// Snapping behavior when scrolling stops in the transition zone.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public enum SnappingBehavior: Sendable {
     /// Snap to nearest position (0.0 or 1.0) based on midpoint (0.5)
     case nearest
@@ -32,7 +31,7 @@ public enum SnappingBehavior: Sendable {
 }
 
 /// Scroll direction for tracking user intent.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private enum ScrollDirection {
     /// Scrolling downward (increasing offset)
     case down
@@ -45,7 +44,7 @@ private enum ScrollDirection {
 }
 
 /// Components that can be displayed and transitioned in a flowing header.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public enum PortalHeaderDisplayComponent: Hashable, Sendable {
     /// The title text component
     case title
@@ -54,7 +53,7 @@ public enum PortalHeaderDisplayComponent: Hashable, Sendable {
 }
 
 /// Configuration for a flowing header, provided via environment.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderContent: Sendable {
     /// Unique identifier for this header configuration
     public let id: String
@@ -74,13 +73,19 @@ public struct PortalHeaderContent: Sendable {
     /// Snapping behavior when scrolling stops
     public let snappingBehavior: SnappingBehavior
 
+    /// Endpoint fonts resolve in their own environments before point-size interpolation.
+    public let sourceTitleFont: Font
+    public let destinationTitleFont: Font
+
     public init(
         id: String = "default",
         title: String,
         subtitle: String,
         displays: Set<PortalHeaderDisplayComponent> = [.title],
         layout: AccessoryLayout = .horizontal,
-        snappingBehavior: SnappingBehavior = .directional
+        snappingBehavior: SnappingBehavior = .directional,
+        sourceTitleFont: Font = .title.weight(.semibold),
+        destinationTitleFont: Font = .headline
     ) {
         self.id = id
         self.title = title
@@ -88,12 +93,14 @@ public struct PortalHeaderContent: Sendable {
         self.displays = displays
         self.layout = layout
         self.snappingBehavior = snappingBehavior
+        self.sourceTitleFont = sourceTitleFont
+        self.destinationTitleFont = destinationTitleFont
     }
 }
 
 // MARK: - Equatable Conformance
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 extension PortalHeaderContent: Equatable {
     public static func == (lhs: PortalHeaderContent, rhs: PortalHeaderContent) -> Bool {
         lhs.id == rhs.id &&
@@ -101,13 +108,15 @@ extension PortalHeaderContent: Equatable {
         lhs.subtitle == rhs.subtitle &&
         lhs.displays == rhs.displays &&
         lhs.layout == rhs.layout &&
-        lhs.snappingBehavior == rhs.snappingBehavior
+        lhs.snappingBehavior == rhs.snappingBehavior &&
+        lhs.sourceTitleFont == rhs.sourceTitleFont &&
+        lhs.destinationTitleFont == rhs.destinationTitleFont
     }
 }
 
 // MARK: - Environment Keys
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private struct PortalHeaderContentKey: EnvironmentKey {
     static let defaultValue: PortalHeaderContent? = nil
 }
@@ -118,12 +127,12 @@ private struct PortalHeaderContentKey: EnvironmentKey {
 ///   users to provide any accessory view type without threading generics through
 ///   the entire view hierarchy. The performance impact is minimal since this is
 ///   a single view rendered in the navigation bar.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private struct PortalHeaderAccessoryViewKey: EnvironmentKey {
     nonisolated(unsafe) static let defaultValue: AnyView? = nil
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension EnvironmentValues {
     /// The current flowing header configuration
     var portalHeaderContent: PortalHeaderContent? {
@@ -141,7 +150,7 @@ public extension EnvironmentValues {
 // MARK: - Modifier
 
 /// A view modifier that configures a flowing header via environment and applies transitions.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private struct PortalHeaderModifier<AccessoryContent: View>: ViewModifier {
     let config: PortalHeaderContent
     let accessoryContent: AccessoryContent?
@@ -164,159 +173,135 @@ private struct PortalHeaderModifier<AccessoryContent: View>: ViewModifier {
     @State private var accessoryFlowing = false
     @State private var accessorySourceHeight: CGFloat = 0
 
-    // Cache last known source sizes for when source scrolls off-screen
-    @State private var lastKnownTitleSourceSize: CGSize = .zero
-    @State private var lastKnownAccessorySourceSize: CGSize = .zero
+    @State private var titleFonts: [AnchorKeyID: PortalHeaderResolvedFont] = [:]
 
+    @State private var lastKnownTitleSourceRect: CGRect = .zero
+    @State private var lastKnownAccessorySourceRect: CGRect = .zero
+
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
+        let configured = content
             .environment(\.portalHeaderContent, config)
             .environment(\.portalHeaderAccessoryView, accessoryAnyView)
             .environment(\.portalHeaderLayout, config.layout)
             .environment(\.titleProgress, titleProgress)
             .environment(\.accessoryFlowing, accessoryFlowing)
+            .onPreferenceChange(PortalHeaderFontKey.self) { fonts in
+                titleFonts.merge(fonts, uniquingKeysWith: { _, new in new })
+            }
             .onPreferenceChange(AccessorySourceHeightKey.self) { height in
                 accessorySourceHeight = height
-            }
-            .onScrollPhaseChange { _, newPhase in
-                let wasScrolling = isScrolling
-                isScrolling = [ScrollPhase.interacting, ScrollPhase.decelerating].contains(newPhase)
-
-                // When scrolling stops, snap based on configured behavior
-                // Only snap if we're in the transition zone (progress between 0 and 1)
-                if wasScrolling && !isScrolling && titleProgress > 0.0 && titleProgress < 1.0 {
-                    let snapTarget: Double?
-
-                    switch config.snappingBehavior {
-                    case .directional:
-                        // Snap based on scroll direction: down → 1.0, up → 0.0
-                        let target = lastScrollDirection.isDown ? 1.0 : 0.0
-                        snapTarget = target
-                        PortalHeaderLogs.logger.log(
-                            "Directional snap triggered",
-                            level: .debug,
-                            tags: [PortalHeaderLogs.Tags.snapping],
-                            metadata: [
-                                "direction": lastScrollDirection.isDown ? "down" : "up",
-                                "target": "\(target)",
-                                "currentProgress": "\(titleProgress)"
-                            ]
-                        )
-
-                    case .nearest:
-                        // Snap to nearest position based on midpoint
-                        let target = titleProgress > 0.5 ? 1.0 : 0.0
-                        snapTarget = target
-                        PortalHeaderLogs.logger.log(
-                            "Nearest snap triggered",
-                            level: .debug,
-                            tags: [PortalHeaderLogs.Tags.snapping],
-                            metadata: [
-                                "progress": "\(titleProgress)",
-                                "target": "\(target)"
-                            ]
-                        )
-
-                    case .none:
-                        // No snapping
-                        snapTarget = nil
-                        PortalHeaderLogs.logger.log(
-                            "Snap disabled",
-                            level: .debug,
-                            tags: [PortalHeaderLogs.Tags.snapping],
-                            metadata: ["progress": String(reflecting: titleProgress)]
-                        )
-                    }
-
-                    if let snapTarget = snapTarget {
-                        withAnimation(.smooth(duration: PortalHeaderTokens.transitionDuration)) {
-                            titleProgress = snapTarget
-                        }
-
-                        // Remember that we've snapped (for directional behavior persistence)
-                        hasSnapped = true
-                        snappedValue = snapTarget
-                    }
-                }
-            }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                return geometry.contentOffset.y + geometry.contentInsets.top
-            } action: { _, newOffset in
-                let currentDirection: ScrollDirection = newOffset > scrollOffset ? .down : .up
-
-                // Track direction during scroll (ignore tiny movements to prevent jitter)
-                if abs(newOffset - scrollOffset) > PortalHeaderTokens.scrollDirectionThreshold {
-                    lastScrollDirection = currentDirection
-                }
-
-                scrollOffset = newOffset
-
-                // If accessory is flowing, start earlier (when it's partially scrolled)
-                // Otherwise use full height or fallback
-                let hasFlowingAccessory = config.displays.contains(.accessory)
-                let startAt: CGFloat
-
-                if hasFlowingAccessory && accessorySourceHeight > 0 {
-                    startAt = accessorySourceHeight / PortalHeaderTokens.accessoryStartDivisor
-                } else {
-                    startAt = accessorySourceHeight > 0 ? accessorySourceHeight : PortalHeaderTokens.fallbackStartOffset
-                }
-
-                let progress = PortalHeaderCalculations.calculateProgress(
-                    scrollOffset: newOffset,
-                    startAt: startAt,
-                    range: PortalHeaderTokens.transitionRange
-                )
-
-                // Only update progress while actively scrolling
-                if isScrolling {
-                    // If we've snapped and user continues scrolling in same direction, keep it snapped
-                    if hasSnapped {
-                        let shouldKeepSnapped = (snappedValue == 1.0 && currentDirection.isDown) || (snappedValue == 0.0 && !currentDirection.isDown)
-
-                        if shouldKeepSnapped {
-                            // Keep snapped, don't update progress
-                            PortalHeaderLogs.logger.log(
-                                "Maintaining snap position",
-                                level: .debug,
-                                tags: [PortalHeaderLogs.Tags.scroll],
-                                metadata: ["snappedValue": String(reflecting: snappedValue)]
-                            )
-                            return
-                        } else {
-                            // User reversed direction, reset snap state
-                            PortalHeaderLogs.logger.log(
-                                "Direction reversed, releasing snap",
-                                level: .debug,
-                                tags: [PortalHeaderLogs.Tags.scroll],
-                                metadata: [
-                                    "previousSnap": "\(snappedValue)",
-                                    "newDirection": currentDirection.isDown ? "down" : "up"
-                                ]
-                            )
-                            hasSnapped = false
-                        }
-                    }
-
-                    PortalHeaderLogs.logger.log(
-                        "Scroll progress update",
-                        level: .debug,
-                        tags: [PortalHeaderLogs.Tags.scroll],
-                        metadata: [
-                            "offset": String(format: "%.1f", newOffset),
-                            "progress": String(format: "%.2f", progress),
-                            "direction": currentDirection.isDown ? "down" : "up"
-                        ]
-                    )
-
-                    withAnimation(.smooth(duration: PortalHeaderTokens.scrollAnimationDuration)) {
-                        titleProgress = progress
-                    }
-                }
             }
             .overlayPreferenceValue(AnchorKey.self) { anchors in
                 renderTransition(anchors: anchors)
             }
+        if #available(iOS 18.0, macOS 15.0, *) {
+            configured
+                .onScrollPhaseChange { _, phase in
+                    scrollActivityChanged(phase == .interacting || phase == .decelerating)
+                }
+                .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                    scrollOffsetChanged(offset)
+                }
+        } else {
+            #if canImport(UIKit)
+            configured.background {
+                PortalHeaderScrollObserver(onOffset: scrollOffsetChanged, onChange: scrollActivityChanged)
+            }
+            #else
+            configured
+            #endif
+        }
+    }
+
+    private func scrollActivityChanged(_ scrolling: Bool) {
+        let wasScrolling = isScrolling
+        isScrolling = scrolling
+
+        // When scrolling stops, snap based on configured behavior
+        // Only snap if we're in the transition zone (progress between 0 and 1)
+        if wasScrolling && !isScrolling && titleProgress > 0.0 && titleProgress < 1.0 {
+            let snapTarget: Double?
+
+            switch config.snappingBehavior {
+            case .directional:
+                // Snap based on scroll direction: down → 1.0, up → 0.0
+                let target = lastScrollDirection.isDown ? 1.0 : 0.0
+                snapTarget = target
+
+            case .nearest:
+                // Snap to nearest position based on midpoint
+                let target = titleProgress > 0.5 ? 1.0 : 0.0
+                snapTarget = target
+
+            case .none:
+                // No snapping
+                snapTarget = nil
+            }
+
+            if let snapTarget = snapTarget {
+                withAnimation(headerAnimation(duration: PortalHeaderTokens.transitionDuration)) {
+                    titleProgress = snapTarget
+                }
+
+                // Remember that we've snapped (for directional behavior persistence)
+                hasSnapped = true
+                snappedValue = snapTarget
+            }
+        }
+    }
+
+    private func headerAnimation(duration: Double) -> Animation {
+        if #available(iOS 17.0, *) { return .smooth(duration: duration) }
+        return .easeInOut(duration: duration)
+    }
+
+    private func scrollOffsetChanged(_ newOffset: CGFloat) {
+        let currentDirection: ScrollDirection = newOffset > scrollOffset ? .down : .up
+
+        // Track direction during scroll (ignore tiny movements to prevent jitter)
+        if abs(newOffset - scrollOffset) > PortalHeaderTokens.scrollDirectionThreshold {
+            lastScrollDirection = currentDirection
+        }
+
+        scrollOffset = newOffset
+
+        // If accessory is flowing, start earlier (when it's partially scrolled)
+        // Otherwise use full height or fallback
+        let hasFlowingAccessory = config.displays.contains(.accessory)
+        let startAt: CGFloat
+
+        if hasFlowingAccessory && accessorySourceHeight > 0 {
+            startAt = accessorySourceHeight / PortalHeaderTokens.accessoryStartDivisor
+        } else {
+            startAt = accessorySourceHeight > 0 ? accessorySourceHeight : PortalHeaderTokens.fallbackStartOffset
+        }
+
+        let progress = PortalHeaderCalculations.calculateProgress(
+            scrollOffset: newOffset,
+            startAt: startAt,
+            range: PortalHeaderTokens.transitionRange
+        )
+
+        // Only update progress while actively scrolling
+        if isScrolling {
+            // If we've snapped and user continues scrolling in same direction, keep it snapped
+            if hasSnapped {
+                let shouldKeepSnapped = (snappedValue == 1.0 && currentDirection.isDown) || (snappedValue == 0.0 && !currentDirection.isDown)
+
+                if shouldKeepSnapped {
+                    // Keep snapped, don't update progress
+                    return
+                } else {
+                    // User reversed direction, reset snap state
+                    hasSnapped = false
+                }
+            }
+
+            withAnimation(headerAnimation(duration: PortalHeaderTokens.scrollAnimationDuration)) {
+                titleProgress = progress
+            }
+        }
     }
 
     @ViewBuilder
@@ -338,143 +323,90 @@ private struct PortalHeaderModifier<AccessoryContent: View>: ViewModifier {
                 .onAppear {
                     accessoryFlowing = hasBothAccessoryAnchors
                 }
-                .onChange(of: hasBothAccessoryAnchors) { _, newValue in
+                .onChange(of: hasBothAccessoryAnchors) { newValue in
                     accessoryFlowing = newValue
                 }
 
-            // Title transition: render at interpolated position, or at destination if source scrolled off
+            // Resolve each source once so anchor removal does not replace the rendered
+            // transition view. Keep using the last measured source bounds until progress
+            // reaches the destination.
             if let titleDst = anchors[titleDstKey] {
-                if let titleSrc = anchors[titleSrcKey] {
-                    renderTitle(geometry: geometry, srcAnchor: titleSrc, dstAnchor: titleDst, progress: progress)
-                } else {
-                    // Source off-screen, render at destination
-                    renderTitleAtDestination(geometry: geometry, dstAnchor: titleDst)
-                }
+                let destinationRect = geometry[titleDst]
+                let sourceRect = anchors[titleSrcKey].map { geometry[$0] }
+                    ?? (lastKnownTitleSourceRect != .zero ? lastKnownTitleSourceRect : destinationRect)
+                renderTitle(sourceRect: sourceRect, destinationRect: destinationRect, progress: progress)
             }
 
-            // Accessory transition: render at interpolated position, or at destination if source scrolled off
             if let accessoryDst = anchors[accessoryDstKey] {
-                if let accessorySrc = anchors[accessorySrcKey] {
-                    renderAccessory(geometry: geometry, srcAnchor: accessorySrc, dstAnchor: accessoryDst, progress: progress)
-                } else {
-                    // Source off-screen, render at destination
-                    renderAccessoryAtDestination(geometry: geometry, dstAnchor: accessoryDst)
-                }
+                let destinationRect = geometry[accessoryDst]
+                let sourceRect = anchors[accessorySrcKey].map { geometry[$0] }
+                    ?? (lastKnownAccessorySourceRect != .zero ? lastKnownAccessorySourceRect : destinationRect)
+                renderAccessory(sourceRect: sourceRect, destinationRect: destinationRect, progress: progress)
             }
         }
     }
 
-    private func renderTitle(geometry: GeometryProxy, srcAnchor: Anchor<CGRect>, dstAnchor: Anchor<CGRect>, progress: CGFloat) -> some View {
-        let srcRect = geometry[srcAnchor]
-        let dstRect = geometry[dstAnchor]
-        let position = PortalHeaderCalculations.calculatePosition(
-            sourceRect: srcRect,
-            destinationRect: dstRect,
-            progress: progress
-        )
-
-        // Use ratio of rect heights as proxy for font size ratio
-        let scaleRatio = dstRect.height / srcRect.height
-        let currentScale = 1 + (scaleRatio - 1) * progress
-
-        return Text(config.title)
-            .font(.title.weight(.semibold))
-            .foregroundStyle(.primary)
-            .scaleEffect(currentScale)
-            .position(x: position.x, y: position.y)
-            .onChange(of: srcRect.size) { _, newSize in
-                if newSize != .zero {
-                    lastKnownTitleSourceSize = newSize
-                }
+    @ViewBuilder
+    private func renderTitle(sourceRect: CGRect, destinationRect: CGRect, progress: CGFloat) -> some View {
+        if let sourceFont = titleFonts[AnchorKeyID(kind: "source", id: config.id, type: "title")],
+           let destinationFont = titleFonts[AnchorKeyID(kind: "destination", id: config.id, type: "title")] {
+            PortalHeaderTitleTransition(
+                title: config.title,
+                sourceFont: sourceFont,
+                destinationFont: destinationFont,
+                sourceRect: sourceRect,
+                destinationRect: destinationRect,
+                progress: Double(progress)
+            )
+            .onChange(of: sourceRect) { newRect in
+                cacheTitleSourceRect(newRect)
             }
             .onAppear {
-                if srcRect.size != .zero {
-                    lastKnownTitleSourceSize = srcRect.size
-                }
+                cacheTitleSourceRect(sourceRect)
             }
+        }
     }
 
-    private func renderTitleAtDestination(geometry: GeometryProxy, dstAnchor: Anchor<CGRect>) -> some View {
-        let dstRect = geometry[dstAnchor]
-
-        // Use cached source size to calculate final scale
-        let sourceSize = lastKnownTitleSourceSize != .zero ? lastKnownTitleSourceSize : dstRect.size
-        let scaleRatio = sourceSize.height > 0 ? dstRect.height / sourceSize.height : 1.0
-
-        return Text(config.title)
-            .font(.title.weight(.semibold))
-            .foregroundStyle(.primary)
-            .scaleEffect(scaleRatio)
-            .position(x: dstRect.midX, y: dstRect.midY)
+    private func cacheTitleSourceRect(_ rect: CGRect) {
+        guard rect != .zero else { return }
+        lastKnownTitleSourceRect = rect
     }
 
     @ViewBuilder
-    private func renderAccessory(geometry: GeometryProxy, srcAnchor: Anchor<CGRect>, dstAnchor: Anchor<CGRect>, progress: CGFloat) -> some View {
+    private func renderAccessory(sourceRect: CGRect, destinationRect: CGRect, progress: CGFloat) -> some View {
         if let accessory = accessoryContent {
-            let srcRect = geometry[srcAnchor]
-            let dstRect = geometry[dstAnchor]
             let position = PortalHeaderCalculations.calculatePosition(
-                sourceRect: srcRect,
-                destinationRect: dstRect,
+                sourceRect: sourceRect,
+                destinationRect: destinationRect,
                 progress: progress
             )
-            let scale = PortalHeaderCalculations.calculateScale(
-                sourceSize: srcRect.size,
-                destinationSize: dstRect.size,
-                progress: progress
+            let destinationScale = min(
+                destinationRect.width / max(sourceRect.width, 1),
+                destinationRect.height / max(sourceRect.height, 1)
             )
-
-            // Calculate fade - accessory fades out as it moves toward destination.
-            // This fade is applied here in the overlay rather than in PortalHeaderView
-            // to avoid causing PortalHeaderView to re-render on every scroll frame.
-            let fadeValue = PortalHeaderCalculations.calculateAccessoryFade(
-                progress: Double(progress),
-                fadeMultiplier: PortalHeaderTokens.accessoryFadeMultiplier
-            )
-
-            // Cache source size only when it meaningfully changes (avoid per-frame updates)
-            let shouldUpdateCache = srcRect.size != .zero && srcRect.size != lastKnownAccessorySourceSize
+            let scale = 1 + (destinationScale - 1) * progress
 
             accessory
-                .frame(width: srcRect.size.width, height: srcRect.size.height)
-                .scaleEffect(x: scale.x, y: scale.y)
-                .opacity(fadeValue)
+                .frame(width: sourceRect.width, height: sourceRect.height)
+                .scaleEffect(scale)
                 .position(x: position.x, y: position.y)
-                .onAppear {
-                    if srcRect.size != .zero {
-                        lastKnownAccessorySourceSize = srcRect.size
-                    }
+                .modifier(PortalHeaderVisibility(progress: titleProgress, layer: .transition))
+                .onChange(of: sourceRect) { newRect in
+                    cacheAccessorySourceRect(newRect)
                 }
-                .task(id: shouldUpdateCache) {
-                    if shouldUpdateCache {
-                        lastKnownAccessorySourceSize = srcRect.size
-                    }
+                .onAppear {
+                    cacheAccessorySourceRect(sourceRect)
                 }
         }
     }
 
-    @ViewBuilder
-    private func renderAccessoryAtDestination(geometry: GeometryProxy, dstAnchor: Anchor<CGRect>) -> some View {
-        if let accessory = accessoryContent {
-            let dstRect = geometry[dstAnchor]
-
-            // Use cached source size to maintain proper frame and calculate final scale
-            let sourceSize = lastKnownAccessorySourceSize != .zero ? lastKnownAccessorySourceSize : dstRect.size
-            let scale = PortalHeaderCalculations.calculateScale(
-                sourceSize: sourceSize,
-                destinationSize: dstRect.size,
-                progress: 1.0  // Fully transitioned
-            )
-
-            accessory
-                .frame(width: sourceSize.width, height: sourceSize.height)
-                .scaleEffect(x: scale.x, y: scale.y)
-                .position(x: dstRect.midX, y: dstRect.midY)
-        }
+    private func cacheAccessorySourceRect(_ rect: CGRect) {
+        guard rect != .zero else { return }
+        lastKnownAccessorySourceRect = rect
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension View {
     /// Configures a flowing header with title and subtitle only.
     ///
@@ -500,13 +432,17 @@ public extension View {
     ///   - displays: Components to show in nav bar (default: [.title])
     ///   - layout: Layout style for nav bar (default: .horizontal)
     ///   - snappingBehavior: How to snap when scrolling stops (default: .directional)
+    ///   - sourceTitleFont: Source font, including semantic presets (default: semibold title)
+    ///   - destinationTitleFont: Toolbar font (default: headline)
     func portalHeader(
         id: String = "default",
         title: String,
         subtitle: String,
         displays: Set<PortalHeaderDisplayComponent> = [.title],
         layout: AccessoryLayout = .horizontal,
-        snappingBehavior: SnappingBehavior = .directional
+        snappingBehavior: SnappingBehavior = .directional,
+        sourceTitleFont: Font = .title.weight(.semibold),
+        destinationTitleFont: Font = .headline
     ) -> some View {
         let config = PortalHeaderContent(
             id: id,
@@ -514,7 +450,9 @@ public extension View {
             subtitle: subtitle,
             displays: displays,
             layout: layout,
-            snappingBehavior: snappingBehavior
+            snappingBehavior: snappingBehavior,
+            sourceTitleFont: sourceTitleFont,
+            destinationTitleFont: destinationTitleFont
         )
         return modifier(PortalHeaderModifier<EmptyView>(config: config, accessoryContent: nil))
     }
@@ -549,6 +487,8 @@ public extension View {
     ///   - displays: Components to show in nav bar (default: [.title, .accessory])
     ///   - layout: Layout style for nav bar (default: .horizontal)
     ///   - snappingBehavior: How to snap when scrolling stops (default: .directional)
+    ///   - sourceTitleFont: Source font, including semantic presets (default: semibold title)
+    ///   - destinationTitleFont: Toolbar font (default: headline)
     ///   - accessory: View builder for custom accessory content
     func portalHeader<AccessoryContent: View>(
         id: String = "default",
@@ -557,6 +497,8 @@ public extension View {
         displays: Set<PortalHeaderDisplayComponent> = [.title, .accessory],
         layout: AccessoryLayout = .vertical,
         snappingBehavior: SnappingBehavior = .directional,
+        sourceTitleFont: Font = .title.weight(.semibold),
+        destinationTitleFont: Font = .headline,
         @ViewBuilder accessory: () -> AccessoryContent
     ) -> some View {
         let config = PortalHeaderContent(
@@ -565,7 +507,9 @@ public extension View {
             subtitle: subtitle,
             displays: displays,
             layout: layout,
-            snappingBehavior: snappingBehavior
+            snappingBehavior: snappingBehavior,
+            sourceTitleFont: sourceTitleFont,
+            destinationTitleFont: destinationTitleFont
         )
         return modifier(PortalHeaderModifier(config: config, accessoryContent: accessory()))
     }

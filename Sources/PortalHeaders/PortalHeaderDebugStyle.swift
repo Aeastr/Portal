@@ -13,7 +13,7 @@ import SwiftUI
 // MARK: - Debug Style
 
 /// Visual styles for portal header debug overlays.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderDebugStyle: OptionSet, Sendable {
     public let rawValue: Int
 
@@ -37,7 +37,7 @@ public struct PortalHeaderDebugStyle: OptionSet, Sendable {
 // MARK: - Debug Target
 
 /// Targets for portal header debug overlays.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderDebugTarget: OptionSet, Sendable, Hashable {
     public let rawValue: Int
 
@@ -59,7 +59,7 @@ public struct PortalHeaderDebugTarget: OptionSet, Sendable, Hashable {
 // MARK: - Settings Storage
 
 /// Storage for debug overlay settings per target.
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderDebugSettings: Sendable {
     private var settings: [PortalHeaderDebugTarget: PortalHeaderDebugStyle]
 
@@ -101,12 +101,12 @@ public struct PortalHeaderDebugSettings: Sendable {
 
 // MARK: - Environment Key
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private struct PortalHeaderDebugSettingsKey: EnvironmentKey {
     static let defaultValue = PortalHeaderDebugSettings()
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension EnvironmentValues {
     /// The current portal header debug overlay settings.
     var portalHeaderDebugSettings: PortalHeaderDebugSettings {
@@ -117,7 +117,7 @@ public extension EnvironmentValues {
 
 // MARK: - View Extension
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension View {
     /// Enables or disables all portal header debug overlays.
     ///

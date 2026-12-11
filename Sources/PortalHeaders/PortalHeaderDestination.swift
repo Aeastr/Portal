@@ -13,12 +13,12 @@ import SwiftUI
 // MARK: - Environment Key
 
 /// Environment key for flowing header layout
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 private struct PortalHeaderLayoutKey: EnvironmentKey {
     static let defaultValue: AccessoryLayout = .horizontal
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension EnvironmentValues {
     var portalHeaderLayout: AccessoryLayout {
         get { self[PortalHeaderLayoutKey.self] }
@@ -30,9 +30,9 @@ public extension EnvironmentValues {
 
 /// A view modifier that provides destination anchors for flowing header transitions.
 ///
-/// This modifier reads configuration from the environment to create invisible anchor points
-/// in the navigation bar that serve as destinations for header elements during scroll transitions.
-@available(iOS 18.0, *)
+/// This modifier creates navigation-bar anchors and renders the real header
+/// elements there when the scroll transition reaches its destination.
+@available(iOS 16.0, macOS 15.0, *)
 internal struct PortalHeaderDestination: ViewModifier {
     @Environment(\.portalHeaderContent) private var config
     @Environment(\.portalHeaderAccessoryView) private var accessoryView
@@ -49,11 +49,18 @@ internal struct PortalHeaderDestination: ViewModifier {
         content
             .toolbar {
                 if let config = config, config.id == id {
-                    ToolbarItem(placement: .principal) {
+                    ToolbarItem(placement: titlePlacement) {
                         destinationContent(config: config)
                     }
                 }
             }
+    }
+
+    private var titlePlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        if #available(iOS 26.0, *) { return .title }
+        #endif
+        return .principal
     }
 
     @ViewBuilder
@@ -98,7 +105,8 @@ internal struct PortalHeaderDestination: ViewModifier {
             let targetSize = PortalHeaderTokens.navigationBarAccessorySize
 
             // Calculate scale based on measured size
-            let scale = accessorySize.width > 0 ? targetSize / accessorySize.width : 1.0
+            let scale = accessorySize.width > 0 && accessorySize.height > 0
+                ? min(targetSize / accessorySize.width, targetSize / accessorySize.height) : 1.0
 
             if isStatic {
                 // Static display - fades in with scroll progress
@@ -112,7 +120,7 @@ internal struct PortalHeaderDestination: ViewModifier {
                     .frame(width: targetSize, height: targetSize)
                     .opacity(titleProgress)
             } else {
-                // Flowing - invisible anchor
+                // Keep the real destination visible once the transition arrives.
                 accessoryView
                     .onGeometryChange(for: CGSize.self) { proxy in
                         proxy.size
@@ -121,8 +129,7 @@ internal struct PortalHeaderDestination: ViewModifier {
                     }
                     .scaleEffect(scale)
                     .frame(width: targetSize, height: targetSize)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                    .modifier(PortalHeaderVisibility(progress: titleProgress, layer: .destination))
                     .overlay(
                         Group {
                             #if DEBUG
@@ -145,14 +152,19 @@ internal struct PortalHeaderDestination: ViewModifier {
         if isStatic {
             // Static display - fades in with scroll progress
             Text(config.title)
-                .font(.headline.weight(.semibold))
+                .font(config.destinationTitleFont)
+                .modifier(PortalHeaderTitleTypography())
+                .lineLimit(1)
                 .opacity(titleProgress)
         } else {
-            // Flowing - invisible anchor
+            // Keep the real destination visible once the transition arrives.
             Text(config.title)
-                .font(.headline.weight(.semibold))
-                .opacity(0)
-                .accessibilityHidden(true)
+                .font(config.destinationTitleFont)
+                .lineLimit(1)
+                .modifier(PortalHeaderFontMeasurement(font: config.destinationTitleFont,
+                    key: AnchorKeyID(kind: "destination", id: config.id, type: "title")))
+                .modifier(PortalHeaderTitleTypography())
+                .modifier(PortalHeaderVisibility(progress: titleProgress, layer: .destination))
                 .overlay(
                     Group {
                         #if DEBUG
@@ -172,12 +184,12 @@ internal struct PortalHeaderDestination: ViewModifier {
 
 // MARK: - Public API
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public extension View {
     /// Creates destination anchors for a flowing header transition.
     ///
     /// This modifier reads configuration from the environment (set by `.portalHeader()`)
-    /// and creates invisible anchor points in the navigation bar for the transition destinations.
+    /// and creates anchored content in the navigation bar for the transition destinations.
     ///
     /// ## Basic Usage
     ///

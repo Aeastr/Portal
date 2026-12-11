@@ -12,7 +12,7 @@
 import SwiftUI
 
 /// Basic PortalHeader example with accessory and title flowing to nav bar
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderExampleWithAccessory: View {
     public init() {}
 
@@ -51,7 +51,7 @@ public struct PortalHeaderExampleWithAccessory: View {
                         }
                         .padding(.horizontal)
                         .padding(.vertical, 8)
-                        .background(Color(.systemGray6))
+                        .background(Color.secondary.opacity(0.1))
                         .cornerRadius(12)
                     }
                 }
@@ -70,7 +70,7 @@ public struct PortalHeaderExampleWithAccessory: View {
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 #Preview("With Accessory") {
     PortalHeaderExampleWithAccessory()
 }

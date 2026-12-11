@@ -12,7 +12,7 @@
 import SwiftUI
 
 /// PortalHeader example with no accessory
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderExampleNoAccessory: View {
     public init() {}
 
@@ -26,7 +26,7 @@ public struct PortalHeaderExampleNoAccessory: View {
                         Text("List item \(index + 1)")
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding()
-                            .background(Color(.systemGray6))
+                            .background(Color.secondary.opacity(0.1))
                             .cornerRadius(8)
                     }
                 }
@@ -41,7 +41,7 @@ public struct PortalHeaderExampleNoAccessory: View {
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 #Preview("No Accessory") {
     PortalHeaderExampleNoAccessory()
 }

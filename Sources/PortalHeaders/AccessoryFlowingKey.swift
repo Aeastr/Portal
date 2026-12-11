@@ -11,10 +11,12 @@
 import SwiftUI
 
 /// Environment key for tracking whether a custom view is flowing.
+@available(iOS 13.0, *)
 internal struct AccessoryFlowingKey: EnvironmentKey {
     static let defaultValue: Bool = false
 }
 
+@available(iOS 13.0, *)
 extension EnvironmentValues {
     /// Whether the custom view is configured to flow to the navigation bar.
     internal var accessoryFlowing: Bool {
@@ -26,6 +28,7 @@ extension EnvironmentValues {
 // MARK: - Accessory Source Height Preference
 
 /// Preference key for reporting accessory source height from PortalHeaderView to the modifier.
+@available(iOS 13.0, *)
 internal struct AccessorySourceHeightKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {

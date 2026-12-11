@@ -12,7 +12,7 @@
 import SwiftUI
 
 /// PortalHeader example with title-only transition
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderExampleTitleOnly: View {
     public init() {}
 
@@ -32,7 +32,7 @@ public struct PortalHeaderExampleTitleOnly: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
-                        .background(Color(.systemGray6))
+                        .background(Color.secondary.opacity(0.1))
                         .cornerRadius(12)
                     }
                 }
@@ -52,7 +52,7 @@ public struct PortalHeaderExampleTitleOnly: View {
     }
 }
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 #Preview("Title Only Transition") {
     PortalHeaderExampleTitleOnly()
 }

@@ -46,14 +46,10 @@ import SwiftUI
 /// }
 /// ```
 ///
-/// - Important: This view is only available on iOS 18.0 and later due to its use of
-///   advanced scroll tracking APIs.
-@available(iOS 18.0, *)
+/// Available on iOS 16+ and macOS 15+. Earlier iOS versions use UIKit scroll
+/// observation; iOS 18+ and macOS use native SwiftUI scroll tracking.
+@available(iOS 16.0, macOS 15.0, *)
 public struct PortalHeaderView: View {
-    // Note: We intentionally do NOT read titleProgress here.
-    // Reading titleProgress would cause this view to re-render on every scroll frame,
-    // which creates significant lag. Instead, the fade effect is applied in the overlay's
-    // renderAccessory function, which already re-renders per-frame anyway.
     @Environment(\.portalHeaderContent) private var config
     @Environment(\.portalHeaderAccessoryView) private var accessoryView
     @Environment(\.accessoryFlowing) private var accessoryFlowing
@@ -99,13 +95,11 @@ public struct PortalHeaderView: View {
 
         VStack(spacing: showAccessory ? 12 : 8) {
             // Show accessory if in visibleComponents
-            // Source is always invisible (opacity: 0) - it only provides layout and anchor.
-            // The overlay's renderAccessory handles the actual visible rendering with fade/position.
-            // This avoids re-rendering PortalHeaderView on every scroll frame.
+            // Settled content stays in this hierarchy so parent effects apply.
             if showAccessory, let accessoryView = accessoryView {
                 if createAccessoryAnchor {
                     accessoryView
-                        .opacity(0)
+                        .modifier(PortalHeaderSourceVisibility())
                         .background(
                             GeometryReader { geo in
                                 Color.clear.preference(
@@ -134,13 +128,16 @@ public struct PortalHeaderView: View {
             }
 
             VStack(spacing: 4) {
-                // Source title (invisible for layout, only create anchor if flowing)
+                // The source and transition use the same title typography.
                 if showTitle {
                     if createTitleAnchor {
                         Text(config.title)
-                            .font(.title.weight(.semibold))
-                            .opacity(0)  // Always invisible to maintain layout
-                            .accessibilityHidden(true)  // Hide from VoiceOver since actual title is rendered separately
+                            .font(config.sourceTitleFont)
+                            .lineLimit(1)
+                            .modifier(PortalHeaderFontMeasurement(font: config.sourceTitleFont,
+                                key: AnchorKeyID(kind: "source", id: config.id, type: "title")))
+                            .modifier(PortalHeaderTitleTypography())
+                            .modifier(PortalHeaderSourceVisibility())
                             .overlay(
                                 Group {
                                     #if DEBUG
@@ -157,9 +154,10 @@ public struct PortalHeaderView: View {
                     } else {
                         // Show title but don't create anchor (not flowing)
                         Text(config.title)
-                            .font(.title.weight(.semibold))
-                            .opacity(0)
-                            .accessibilityHidden(true)
+                            .font(config.sourceTitleFont)
+                            .modifier(PortalHeaderTitleTypography())
+                            .lineLimit(1)
+
                     }
                 }
 
@@ -178,7 +176,7 @@ public struct PortalHeaderView: View {
 
 // MARK: - Preview
 #if DEBUG
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 #Preview {
     NavigationStack {
         ScrollView {

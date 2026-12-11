@@ -12,7 +12,7 @@ import XCTest
 import SwiftUI
 @testable import PortalHeaders
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 final class PortalHeaderTests: XCTestCase {
     // MARK: - PortalHeaderView Tests
 

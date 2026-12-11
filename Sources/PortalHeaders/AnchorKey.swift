@@ -27,6 +27,7 @@ internal struct AnchorKeyID: Hashable {
 ///
 /// This preference key accumulates anchor bounds from both source (header content)
 /// and destination (navigation bar) locations to enable smooth position interpolation.
+@available(iOS 13.0, *)
 internal struct AnchorKey: PreferenceKey {
     typealias Value = [AnchorKeyID: Anchor<CGRect>]
     nonisolated(unsafe) static var defaultValue: [AnchorKeyID: Anchor<CGRect>] = [:]

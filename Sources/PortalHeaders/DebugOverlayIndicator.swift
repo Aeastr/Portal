@@ -12,6 +12,7 @@ import SwiftUI
 
 // MARK: - Debug Overlay Label
 
+@available(iOS 16.0, macOS 15.0, *)
 internal struct DebugOverlayIndicator: View {
     let text: String
     let color: Color
@@ -23,7 +24,7 @@ internal struct DebugOverlayIndicator: View {
 
     var body: some View {
         Group {
-            if #available(iOS 26.0, *) {
+            if #available(iOS 26.0, macOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
                 Text(text)
                     .font(.caption2)
                     .padding(.horizontal, 3)
@@ -47,7 +48,7 @@ internal struct DebugOverlayIndicator: View {
 
 // MARK: - Complete Debug Overlay
 
-@available(iOS 18.0, *)
+@available(iOS 16.0, macOS 15.0, *)
 internal struct PortalHeaderDebugOverlay: View {
     let text: String
     let color: Color
