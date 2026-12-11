@@ -1,0 +1,98 @@
+#if canImport(UIKit)
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Portal
+
+@available(iOS 16.0, *)
+@MainActor
+final class LiftSourceViewTests: XCTestCase {
+    func testToolbarSourceLeavesThePageInPlaceAcrossWindowSizes() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 951, height: 669))
+        let page = UIViewController()
+        window.rootViewController = page
+        window.addSubview(page.view)
+        let pageView = page.view!
+        let toolbar = UIView()
+        pageView.addSubview(toolbar)
+        let source = makeSource()
+        toolbar.addSubview(source)
+
+        for size in [CGSize(width: 951, height: 669), CGSize(width: 419, height: 905),
+                     CGSize(width: 951, height: 669)] {
+            window.bounds.size = size
+            pageView.frame = window.bounds
+            toolbar.frame = CGRect(x: 0, y: 0, width: size.width, height: 96)
+            source.frame = CGRect(x: (size.width - 48) / 2, y: 24, width: 48, height: 48)
+            source.setNeedsLayout()
+            source.layoutIfNeeded()
+            XCTAssertTrue(page.view === pageView)
+            XCTAssertTrue(pageView.superview === window)
+            XCTAssertEqual(pageView.frame, window.bounds)
+            XCTAssertTrue(source.controller.parent === page)
+            XCTAssertTrue(source.controller.view.superview === source)
+            XCTAssertEqual(source.controller.view.frame, source.bounds)
+        }
+        source.dismantle()
+        XCTAssertNil(source.controller.parent)
+        XCTAssertTrue(page.view === pageView)
+        XCTAssertTrue(pageView.superview === window)
+    }
+
+    func testPresentingAndReturningMovesOnlyTheHostedControl() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 951, height: 669))
+        let page = UIViewController()
+        window.rootViewController = page
+        window.addSubview(page.view)
+        let pageView = page.view!
+        let toolbar = UIView(frame: CGRect(x: 0, y: 0, width: 951, height: 96))
+        pageView.addSubview(toolbar)
+        let source = makeSource()
+        source.frame = CGRect(x: 420, y: 24, width: 48, height: 48)
+        toolbar.addSubview(source)
+        source.layoutIfNeeded()
+        let controller = source.controller
+        let host = controller.hosting
+        var presented = false
+        let binding = Binding(get: { presented }, set: { presented = $0 })
+        let content = HostedContentRoot(content: Text("Date"), environment: EnvironmentValues())
+
+        for isPresented in [true, false, true, false] {
+            presented = isPresented
+            controller.configure(content: content, isPresented: isPresented, binding: binding,
+                                 dismissal: .outsideInteraction, placement: .source(), transaction: Transaction())
+            XCTAssertTrue(controller.hosting === host)
+            XCTAssertTrue(page.view === pageView)
+            XCTAssertTrue(pageView.superview === window)
+            XCTAssertTrue(source.superview === toolbar)
+            XCTAssertTrue(controller.view.superview === source)
+            XCTAssertTrue(controller.parent === page)
+            XCTAssertEqual(host.view.superview === controller.anchor, !isPresented)
+            XCTAssertTrue(host.view.window === window)
+        }
+        source.dismantle()
+    }
+
+    func testMovingTheToolbarSourceTransfersOnlyItsOwnController() {
+        let firstPage = UIViewController()
+        let secondPage = UIViewController()
+        let firstView = firstPage.view!
+        let secondView = secondPage.view!
+        let source = makeSource()
+        firstView.addSubview(source)
+        XCTAssertTrue(source.controller.parent === firstPage)
+        secondView.addSubview(source)
+        XCTAssertTrue(source.controller.parent === secondPage)
+        XCTAssertFalse(firstPage.children.contains { $0 === source.controller })
+        XCTAssertTrue(firstPage.view === firstView)
+        XCTAssertTrue(secondPage.view === secondView)
+        XCTAssertTrue(source.controller.view.superview === source)
+        source.dismantle()
+    }
+
+    private func makeSource() -> LiftSourceView<Text> {
+        LiftSourceView(controller: LiftController(content:
+            HostedContentRoot(content: Text("Date"), environment: EnvironmentValues())))
+    }
+}
+#endif

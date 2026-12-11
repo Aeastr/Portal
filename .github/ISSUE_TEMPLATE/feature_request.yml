@@ -33,7 +33,7 @@ body:
       label: Proposed Solution
       description: How would you like this to work?
       placeholder: |
-        I'd like a modifier like `.portalTransition(...)` that...
+        I'd like to configure a shared element so that...
     validations:
       required: true
 
@@ -45,13 +45,7 @@ body:
       render: swift
       placeholder: |
         // Example usage
-        view.portalTransition(
-            id: "item",
-            animation: .spring,
-            newParameter: .value
-        ) {
-            LayerView()
-        }
+        thumbnail.sharedElementSource(id: item.id, in: elements, newParameter: .value)
 
   - type: textarea
     id: alternatives

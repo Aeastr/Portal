@@ -1,175 +1,114 @@
-<div>
-  <h1>Portal <img src="resources/icon/icon.png" alt="Portal icon" width="96" height="96" align="right"></h1>
-  <p>Animate elements between screens, flow scrolling headers into navigation bars, and mirror views in SwiftUI.</p>
-  <p><a href="https://developer.apple.com"><img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-17%2B-000000?logo=apple" alt="iOS / iPadOS 17+"></a> <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&amp;logoColor=white" alt="Swift 6.2+"></a> <a href="https://github.com/Aeastr/Portal/actions/workflows/build.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/build.yml/badge.svg" alt="Build"></a> <a href="https://github.com/Aeastr/Portal/actions/workflows/tests.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/icon/icon-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/icon/icon.png">
+    <img src="assets/icon/icon.png" alt="Portal icon" width="108" height="108">
+  </picture>
+</p>
 
-<div align="center">
-  <img width="600" src="/resources/examples/example1.gif" alt="Preview">
-</div>
+<h1 align="center">Portal</h1>
 
+<p align="center">Lift live content above its layout, transition elements between screens, and flow scrolling headers into navigation bars.</p>
 
-## Overview
-
-Portal provides three modules for different use cases:
-
-- **PortalTransitions** — Animate views between navigation contexts (sheets, navigation stacks, tabs) using a floating overlay layer. Uses standard SwiftUI APIs.
-- **PortalHeaders** — Scroll-based header transitions that flow into the navigation bar, like Music or Photos. Uses iOS 18's advanced scroll tracking APIs.
-- **_PortalPrivate** — True view mirroring using Apple's private `_UIPortalView` API. The view instance is shared rather than recreated.
-
+<p align="center">
+  <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
+  <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml/badge.svg" alt="SwiftLint"></a>
+</p>
 
 ## Installation
 
-```swift
-dependencies: [
-    .package(url: "https://github.com/Aeastr/Portal.git", from: "4.0.0")
-]
-```
-
-| Target | Description |
-|--------|-------------|
-| `PortalTransitions` | Element transitions (iOS 17+) |
-| `PortalHeaders` | Flowing headers (iOS 18+) |
-| `_PortalPrivate` | View mirroring with private API |
-
-> Targeting iOS 15/16? Pin to `v2.1.0` or the `legacy/ios15` branch.
-
-
-## Usage
-
-### Element Transitions
+Add Portal with Swift Package Manager:
 
 ```swift
-// 1. Wrap your app in PortalContainer
-PortalContainer {
-    ContentView()
-}
-
-// 2. Mark the source view
-Image("cover")
-    .portal(id: "book", .source)
-
-// 3. Mark the destination view
-Image("cover")
-    .portal(id: "book", .destination)
-
-// 4. Apply the transition
-.fullScreenCover(item: $selectedBook) { book in
-    BookDetail(book: book)
-}
-.portalTransition(item: $selectedBook)
+.package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-The view animates smoothly from source to destination when the cover presents, and back when it dismisses.
+Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK. Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
 
-### Flowing Headers
+Apps with older deployment targets can import Portal and guard component use. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
 
-Scroll-based header transitions that flow into the navigation bar, like Music or Photos.
+Upgrading from 6.1? Replace the separate products with `Portal`, then update your transition markers and headers. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
+
+## Components
+
+| Component | Use | iOS / iPadOS |
+| --- | --- | --- |
+| [Lift](#lift) | Expand live content above its layout. | 16+ |
+| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ |
+| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ |
+
+## Lift
+
+<p align="center">
+  <img src="assets/previews/wheel.gif" alt="Portal Lift expanding a wheel picker above its layout" width="600">
+</p>
+
+Expand live content above its layout with a binding.
+
+```swift
+Lift(isPresented: $expanded) {
+    MyControl()
+        .frame(width: expanded ? 280 : 140)
+        .scaleEffect(expanded ? 1.08 : 1)
+}
+.animation(.spring(), value: expanded)
+.liftDismissal(.outsideInteraction)
+```
+
+[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md)
+
+## Shared elements
+
+<p align="center">
+  <img src="assets/previews/morph.gif" alt="Portal transitioning album artwork from a grid into an album detail screen" width="600">
+</p>
+
+Give matching views the same ID and namespace; navigation drives the transition.
+
+```swift
+@Namespace private var elements
+
+var body: some View {
+    NavigationStack {
+        NavigationLink {
+            PhotoImage(photo)
+                .sharedElementDestination(id: photo.id, in: elements)
+        } label: {
+            Thumbnail(photo)
+                .sharedElementSource(id: photo.id, in: elements)
+        }
+    }
+}
+```
+
+[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+
+## Collapsing headers
+
+Place a header in your scroll view to move its title into the navigation bar.
 
 ```swift
 NavigationStack {
     ScrollView {
-        PortalHeaderView()
-
-        ForEach(items) { item in
-            ItemRow(item: item)
-        }
+        CollapsingHeader("Photos", subtitle: "My Collection")
+        PhotoGrid()
     }
-    .portalHeaderDestination()
-}
-.portalHeader(title: "Favorites", subtitle: "Your starred items")
-```
-
-### Private API Mirroring
-
-> **WARNING: Private API Usage**
->
-> This module uses Apple's private `_UIPortalView` API. Apps using private APIs **may be rejected by App Store Review**. Use at your own discretion. Portal, Aether, and any maintainers assume no responsibility for App Store rejections, app crashes, or any other issues arising from the use of this module.
-
-Same API as PortalTransitions, but uses Apple's private `_UIPortalView` for true view mirroring instead of layer snapshots. The view instance is shared rather than recreated.
-
-Class names are obfuscated at compile-time. See [Using _PortalPrivate](Sources/_PortalPrivate/Documentation.docc/GettingStarted/UsingPortalPrivate.md) for details.
-
-
-## Customization
-
-### Layer Configuration
-
-Customize the animating layer with optional configuration closures:
-
-```swift
-// No config — frame/offset handled automatically
-.portalTransition(item: $selectedBook) { book in
-    Image("cover")
-}
-
-// Styling only — add clips, shadows, etc. (frame/offset still automatic)
-.portalTransition(item: $selectedBook) { book in
-    Image("cover")
-} configuration: { content, isActive in
-    content.clipShape(.rect(cornerRadius: isActive ? 0 : 12))
-}
-
-// Full control — you handle frame/offset (for custom modifier ordering)
-.portalTransition(item: $selectedBook) { book in
-    Image("cover")
-} configuration: { content, isActive, size, position in
-    content
-        .frame(width: size.width, height: size.height)
-        .clipShape(.rect(cornerRadius: isActive ? 0 : 12))
-        .offset(x: position.x, y: position.y)
 }
 ```
 
-
-## How It Works
-
-PortalTransitions creates a transparent `PassThroughWindow` that sits above your entire app UI. Source and destination views register their bounds via `PreferenceKey`. When a transition triggers, the view is rendered in this overlay window and animated between the two positions. The window uses a custom `hitTest` implementation that only captures touches on the animated layer itself—all other touches pass through to your app below, so interaction remains seamless during animations.
-
-PortalHeaders tracks scroll position using iOS 18's `ScrollGeometry` and interpolates between inline and navigation bar states based on content offset thresholds.
-
-_PortalPrivate wraps Apple's private `_UIPortalView` class, which creates a portal to another view's layer. Class names are obfuscated at compile-time to avoid detection. See [UIPortalBridge](https://github.com/Aeastr/UIPortalBridge) for a standalone wrapper.
-
-
-## Examples
-
-Each module includes working examples in `Sources/*/Examples/`:
-
-| PortalTransitions | PortalHeaders | _PortalPrivate |
-|:---|:---|:---|
-| [Card Grid](Sources/PortalTransitions/Examples/PortalExampleCardGrid.swift) | [With Accessory](Sources/PortalHeaders/Examples/PortalHeaderExampleWithAccessory.swift) | [Card Grid](Sources/_PortalPrivate/Transitions/Examples/PortalPrivateExampleCardGrid.swift) |
-| [List](Sources/PortalTransitions/Examples/PortalExampleList.swift) | [Title Only](Sources/PortalHeaders/Examples/PortalHeaderExampleTitleOnly.swift) | [List](Sources/_PortalPrivate/Transitions/Examples/PortalPrivateExampleList.swift) |
-| [Grid Carousel](Sources/PortalTransitions/Examples/PortalExampleGridCarousel.swift) | [No Accessory](Sources/PortalHeaders/Examples/PortalHeaderExampleNoAccessory.swift) | [Comparison](Sources/_PortalPrivate/Transitions/Examples/PortalPrivateExampleComparison.swift) |
-
+[Accessories, snapping, and more →](Sources/Portal/Documentation.docc/CollapsingHeaders.md)
 
 ## Documentation
 
-Guides and generated API documentation live in each module's DocC catalog:
-
-- [PortalTransitions](Sources/PortalTransitions/Documentation.docc/PortalTransitions.md)
-- [PortalHeaders](Sources/PortalHeaders/Documentation.docc/PortalHeaders.md)
-- [_PortalPrivate](Sources/_PortalPrivate/Documentation.docc/_PortalPrivate.md)
-
+- [Component guides and API reference](Sources/Portal/Documentation.docc/Portal.md) — build documentation in Xcode to browse the full reference.
+- [Example app](Examples/PortalExample/README.md)
+- [Migrating from 6.1 to 7](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Contributing
 
-Contributions welcome. See the [Contributing Guide](CONTRIBUTING.md) for details.
-
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE.md) for details.
-
-
-## Related
-
-- [UIPortalBridge](https://github.com/Aeastr/UIPortalBridge) - Standalone wrapper for `_UIPortalView`
-- [Transmission](https://github.com/nathantannar4/Transmission) - UIKit-backed presentation and transitions for SwiftUI
-
-
-## Contact
-
-- [Twitter](https://x.com/AetherAurelia)
-- [Threads](https://www.threads.net/@aetheraurelia)
-- [Bluesky](https://bsky.app/profile/aethers.world)
-- [LinkedIn](https://www.linkedin.com/in/willjones24)
+[MIT](LICENSE).

@@ -4,7 +4,7 @@ First off, thank you for your interest in contributing to Portal! 🙏 Your help
 
 ## Code of Conduct
 
-Please read and follow the [Code of Conduct](./CODE_OF_CONDUCT.md). I’m committed to fostering an open, welcoming, and respectful community.
+Keep issues, reviews, and other project discussions respectful and welcoming.
 
 ## How to Report Issues
 
@@ -12,8 +12,8 @@ Please read and follow the [Code of Conduct](./CODE_OF_CONDUCT.md). I’m commit
 
 Before opening a new issue, search existing issues to avoid duplicates. When filing a bug report, please include:
 
-- Portal version (e.g. `4.3.0`) and your Swift/Xcode versions
-- Target platform (iOS 17.0+), device or simulator
+- Portal version (e.g. `7.0.0`) and your Swift/Xcode versions
+- OS version, device model and affected component
 - A concise description of the problem and steps to reproduce
 - Minimal code snippet or sample project demonstrating the issue
 - Any relevant console logs or screenshots
@@ -65,86 +65,70 @@ If you have an idea for a new feature or enhancement:
 
 4. Commit with a clear message:
    ```
-   feat: add `.portalFade` animation option
+   feat: add a Lift placement option
    ```
 
 5. Push and open a Pull Request against `main`.
 
 ## Development Setup
 
-### Prerequisites
+Use Xcode 27.1 or later for iOS builds. The package manifest uses Swift tools 6.2.
+Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
 
-- Xcode 15 or later
-- iOS 15.0+ deployment target
-- SwiftLint for code style checking:
-  ```bash
-  brew install swiftlint
-  ```
+Open `Package.swift` to work on the library. Open the example project to run the
+Wheels, Date, Navigation and Headers screens. [Example app](Examples/PortalExample/README.md)
 
-### Initial Setup
-
-1. Clone & open `Portal.xcodeproj` or use the Swift Package in your own project
-2. Set up Git hooks for automatic code checking:
-   ```bash
-   ./.scripts/setup-hooks.sh
-   ```
+Install SwiftLint with `brew install swiftlint`.
 
 ## Coding Guidelines
 
 - Use idiomatic Swift & SwiftUI conventions
 - Structure code for readability and reuse
 - Keep public APIs minimal and well-documented
-- If you introduce new API, add samples under `Sources/Portal/Examples`
+- If you introduce new API, update the relevant guide and sample under `Examples/PortalExample/Screens`
 - Follow SwiftLint rules (see `.swiftlint.yml`)
 - Write unit tests _where applicable_
 
 ### Code Style
 
-This project uses SwiftLint to maintain consistent code style. Run checks with:
-```bash
-# Check all files
-swiftlint lint --config .swiftlint.yml
+This project uses SwiftLint to maintain consistent code style.
 
-# Auto-fix issues where possible
-swiftlint autocorrect --config .swiftlint.yml
+The configuration checks `Sources` and `Tests`, including naming, alignment,
+whitespace, complexity, and Swift idioms. Multiline calls and collections may use
+compact or expanded layouts, trailing closures are optional, and files may group
+related declarations. Warnings are advisory; errors fail the check.
 
-# Or use the provided script
-./.scripts/run-swiftlint.sh
-```
-
-SwiftLint runs automatically:
-- **Pre-commit**: Runs the same read-only project check when Swift changes are staged
-- **CI/CD**: On pull requests to `main` and `dev`
-- **Xcode**: Can be integrated as a build phase
-
-Auto-correction is never run by the hook or CI. Run it explicitly when wanted,
-review the resulting changes, and then stage them yourself.
+Run `swiftlint lint --config .swiftlint.yml` from the repository root. To apply
+automatic corrections, run `swiftlint lint --fix --config .swiftlint.yml` and review the diff.
 
 ## Running Tests
 
-Portal also includes example targets rather than formal unit tests. To verify functionality:
-1. Open the `Portal.xcodeproj` in Xcode  
-2. Run each demo (SheetExample, NavigationExample, DifferExample) on a simulator or device  
-3. Ensure transitions behave as expected
+Open `Examples/PortalExample/PortalExample.xcodeproj`, select the **PortalExample**
+scheme and run Product → Test on an iPhone running iOS 17+ to exercise the UIKit and core tests in
+`Tests/PortalTests`. The example app hosts the tests on the device.
+On a Mac, `swift test` runs the platform-independent tests for placement,
+header layout and transition progress. The files in `Tests/Compatibility` are
+compiler fixtures. The guarded client imports Portal at the iOS 12 deployment
+floor, and the unguarded client should produce availability diagnostics.
+
+Build the example app for iOS to check that a consuming app can link Portal.
+Use the example screens for interactive checks. [Example build instructions](Examples/PortalExample/README.md#command-line-device-build)
 
 ## Documentation
 
-- **Wiki**: [View Wiki](https://github.com/Aeastr/Portal/wiki), update installation, usage, and examples sections as needed  
-- Add or update screenshots/GIFs under `docs/images` with descriptive filenames
+Update the relevant component guide and public API comments when behavior changes.
+Use Product → Build Documentation in Xcode to check the rendered catalog.
+Update the README examples and the migration guide when a release changes how
+clients use the package. [DocC catalog](Sources/Portal/Documentation.docc/Portal.md)
 
 ## Pull Request Process
 
 ### Branch Strategy
 
-Portal uses a protected `main` branch with the following workflow:
-
-1. **Work on the `dev` branch** for all changes
-2. **Create PR**: Open pull requests to `dev` for review
-3. **Merge to `dev`**: After approval, merge triggers automatic dev snapshot creation
-4. **Release to `main`**: When ready for an official release, create a PR from `dev` → `main`
-5. **Create release**: After merging to `main`, manually create the GitHub release
-
-**Branch Protection**: Direct pushes to `main` are not allowed. All changes must go through pull requests, even for maintainers.
+Open a pull request against `main` for a release. Use `dev` when the change
+should produce a development snapshot first. Include the checks you ran and
+resolve review feedback before merging. After the release changes reach `main`,
+a maintainer drafts the official release against the tested merge commit.
 
 ### Development Snapshots
 
@@ -159,31 +143,19 @@ Portal automatically creates development snapshots when PRs are merged to the `d
 
 **Example snapshot usage in Package.swift:**
 ```swift
-.package(url: "https://github.com/Aeastr/Portal", exact: "dev-20250113-143022-a1b2c3d")
+.package(url: "https://github.com/Aeastr/Portal", revision: "dev-20250113-143022-a1b2c3d")
 ```
 
 **Note**: Snapshots are marked as pre-releases and include a warning that they're for testing only. The workflow will comment on your PR with the snapshot tag and usage instructions.
 
 ### Official Releases
 
-Official releases are created **manually** by maintainers:
-
-#### Creating an Official Release
-1. **Prepare the release**: Ensure all desired changes are merged to `dev` and tested
-2. **Create release PR**: `dev` → `main` with a descriptive title
-3. **Review and merge**: After CI passes and review approval
-4. **Create GitHub release**: Manually create a release from the GitHub UI:
-   - Go to the [Releases page](https://github.com/Aeastr/Portal/releases)
-   - Click "Draft a new release"
-   - Choose a tag (e.g., `4.3.0`) or create a new one
-   - Write release notes describing changes
-   - Publish the release
-
-**Release notes should include:**
-- What's new (features, enhancements)
-- Breaking changes (if any)
-- Bug fixes
-- Migration guide (if needed)
+1. Prepare a release PR targeting `main`. Check the package tests, example app,
+   supported deployment targets, README and migration guide.
+2. Merge once validation and review are complete.
+3. Draft a GitHub release for the merged revision. Use a semantic version such as
+   `7.0.0` and a short descriptive title. Include features, breaking changes and
+   upgrade instructions in the notes. [Releases](https://github.com/Aeastr/Portal/releases)
 
 ### Standard Pull Requests
 
@@ -197,32 +169,10 @@ For regular PRs (bug fixes, features):
 
 ## Continuous Integration
 
-All PRs are validated by CI with separate workflows:
-
-### Build Workflow
-- Builds the package for testing
-- Uploads build artifacts for test reuse
-- Must pass before tests run
-
-### Test Workflow
-- Runs after successful build
-- Downloads build artifacts (no rebuild)
-- Executes all unit tests with 5-minute timeout
-- Uploads test results
-
-### SwiftLint Workflow
-- Runs SwiftLint on all Swift files
-- Checks code style and formatting
-- Must pass before merging
-
-### Dev Snapshot Workflow (dev branch only)
-- Triggers automatically on PR merge to `dev`
-- Creates timestamped pre-release snapshot
-- Generates changelog from commits since last snapshot
-- Comments on PR with snapshot tag and usage instructions
-- Marks as pre-release with testing-only warning
-
-Please address any CI failures before merging. The build and test badges in the README show current status.
+SwiftLint runs on pull requests to `main` and `dev`. The Build and Tests
+workflows are currently disabled. Record local build and test results on release
+PRs. The separate Dev Snapshot workflow creates a timestamped pre-release when
+a PR merges to `dev`.
 
 ### Failed Snapshot Recovery
 
@@ -312,31 +262,9 @@ For urgent bug fixes that need to bypass the normal dev → main workflow:
 
 Common issues and solutions:
 
-### SwiftLint Issues
-
-- **SwiftLint not found**: Install with `brew install swiftlint`
-- **Hooks not running**: Run `./.scripts/setup-hooks.sh` to configure Git hooks
-- **CI failing**: Run `./.scripts/run-swiftlint.sh` locally first to catch issues
-- **Auto-fix not working**: Run `swiftlint --fix --config .swiftlint.yml` manually
-- **Too many violations**: Focus on errors first (red), warnings (yellow) can be addressed later
-
-### Build Issues
-
-- **Swift version mismatch**: Ensure you're using Xcode 15+ with Swift 5.9+
-- **Package resolution failed**: Try `swift package resolve` or clean build folder
-- **Missing dependencies**: Run `swift package update`
-
-### Git Hook Issues
-
-- **Permission denied**: Run `chmod +x .githooks/*` and `chmod +x .scripts/*.sh`
-- **Hooks not executing**: Check that `git config core.hooksPath` points to `.githooks`
-- **Commit blocked by linting**: Use `git commit --no-verify` to bypass (use sparingly!)
-
-### Testing Issues
-
-- **Examples not building**: Ensure `#if DEBUG` wrapper is present
-- **Portal transitions not working**: Check that `PortalContainer` wraps your root view
-- **Memory leaks**: Weak references are intentional for portal cleanup
+- If SwiftLint is missing, install it with `brew install swiftlint` and rerun the project check.
+- If Xcode cannot find display-region APIs, check that the selected Xcode includes the iOS 27.1 SDK or later.
+- If an app still imports a 6.1 module, switch the package product and update the call sites. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## License
 
