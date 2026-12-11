@@ -100,7 +100,14 @@ If you have an idea for a new feature or enhancement:
 
 ### Code Style
 
-This project uses SwiftLint to maintain consistent code style. Run checks with:
+This project uses SwiftLint to maintain consistent code style.
+
+The configuration checks `Sources` and `Tests`, including naming, alignment,
+whitespace, complexity, and Swift idioms. Multiline calls and collections may use
+compact or expanded layouts, trailing closures are optional, and files may group
+related declarations. Warnings are advisory; errors fail the check.
+
+Run checks with:
 ```bash
 # Check all files
 swiftlint lint --config .swiftlint.yml

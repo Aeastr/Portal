@@ -81,7 +81,11 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         }
         onLayout = { [weak self] in
             guard let self, !self.isConfiguring else { return }
-            if self.desiredPresentation, self.surface == nil { self.updatePresentation() } else { self.refreshGeometry() }
+            if self.desiredPresentation, self.surface == nil {
+                self.updatePresentation()
+            } else {
+                self.refreshGeometry()
+            }
         }
     }
 
@@ -244,7 +248,11 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             case .centered:
                 context.centered = true
             }
-            if measure { destination = PresentationPlacementPlan(contentSize: size, context: context) } else { destination?.updateEnvironment(context) }
+            if measure {
+                destination = PresentationPlacementPlan(contentSize: size, context: context)
+            } else {
+                destination?.updateEnvironment(context)
+            }
             frame = destination!.frame
             if measure || frame != targetFrame {
                 recordDiagnostics("liftPlacementResolved", [

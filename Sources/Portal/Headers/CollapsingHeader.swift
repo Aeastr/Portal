@@ -83,7 +83,7 @@ private struct CollapsingHeaderRepresentable<Accessory: View>: UIViewRepresentab
     func updateUIView(_ view: CollapsingHeaderSourceView<Accessory>, context: Context) {
         view.controller.configure(configuration: configuration,
                                   content: HostedContentRoot(content: accessory, environment: context.environment,
-                                       transaction: context.transaction))
+                                                             transaction: context.transaction))
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: CollapsingHeaderSourceView<Accessory>, context: Context) -> CGSize? {

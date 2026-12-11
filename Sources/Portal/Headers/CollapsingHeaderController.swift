@@ -206,7 +206,12 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController {
     private func attach() {
         guard source.window != nil, let screen = PresentationNavigation.screen(containing: self),
               let scrollView = CollapsingHeaderScrollObserver.containing(source) else {
-            if source.window == nil, navigation == nil { releasePresentation(); scroll.detach() } else if source.window != nil, navigation == nil { releaseOwner() }
+            if source.window == nil, navigation == nil {
+                releasePresentation()
+                scroll.detach()
+            } else if source.window != nil, navigation == nil {
+                releaseOwner()
+            }
             return
         }
         if owner !== screen {

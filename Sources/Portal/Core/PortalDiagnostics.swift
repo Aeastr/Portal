@@ -48,7 +48,12 @@ enum PortalDiagnosticsRecorder {
         var row = fields()
         row["event"] = event
         row["time"] = CACurrentMediaTime() - origin
-        if events.count < capacity { events.append(row) } else { events[next] = row; next = (next + 1) % capacity }
+        if events.count < capacity {
+            events.append(row)
+        } else {
+            events[next] = row
+            next = (next + 1) % capacity
+        }
         #endif
     }
 
