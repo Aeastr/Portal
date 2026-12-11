@@ -62,7 +62,7 @@ enum LiftAvoidanceResolver {
     struct Layout {
         let bounds: CGRect
         let obstacles: [CGRect]
-        var preferredMovementAxis: PresentationPlacement.MovementAxis? = nil
+        var preferredMovementAxis: PresentationPlacement.MovementAxis?
 
         func fitting(_ frame: CGRect) -> CGRect {
             PresentationPlacement.fitting(frame, inside: bounds, obstacles: obstacles,

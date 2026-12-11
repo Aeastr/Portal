@@ -9,7 +9,7 @@ enum SharedElementFlightGeometry {
     struct Path: Equatable {
         let start: CGRect
         let end: CGRect
-        var sheetTravel: CGFloat? = nil
+        var sheetTravel: CGFloat?
 
         func frame(at progress: Double) -> CGRect {
             if let sheetTravel, progress.isFinite, progress < 0 {

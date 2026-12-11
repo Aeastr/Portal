@@ -6,8 +6,8 @@ import UIKit
 struct HostedContentRoot<Content: View>: View {
     let content: Content
     let environment: EnvironmentValues
-    var transaction: Transaction? = nil
-    var animationID: UUID? = nil
+    var transaction: Transaction?
+    var animationID: UUID?
     private let updateID = UUID()
 
     var body: some View {

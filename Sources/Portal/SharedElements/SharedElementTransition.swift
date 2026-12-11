@@ -99,8 +99,7 @@ final class SharedElementTransition {
     }
 
     func onCompletion(_ completion: @escaping (Bool) -> Void) {
-        if let result { completion(result) }
-        else { completions.append(completion) }
+        if let result { completion(result) } else { completions.append(completion) }
     }
 
     func onSample(id: UUID, _ observer: @escaping () -> Void) {
@@ -148,7 +147,8 @@ final class SharedElementTransition {
                          "animations": (layer.animationKeys() ?? []).map { key in
                              ["key": key, "animation": Self.animationDiagnostics(layer.animation(forKey: key))] as [String: Any]
                          }] as [String: Any]
-                    }])
+                    }
+                ])
             }
         }
         let motionProgress = motion?.sample()
@@ -342,9 +342,11 @@ final class SharedElementTransition {
             return [Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height)]
         }
         if type.hasPrefix("{CATransform3D=") {
-            let t = value.caTransform3DValue
-            return [t.m11, t.m12, t.m13, t.m14, t.m21, t.m22, t.m23, t.m24,
-                    t.m31, t.m32, t.m33, t.m34, t.m41, t.m42, t.m43, t.m44].map(Double.init)
+            let transform = value.caTransform3DValue
+            return [transform.m11, transform.m12, transform.m13, transform.m14,
+                    transform.m21, transform.m22, transform.m23, transform.m24,
+                    transform.m31, transform.m32, transform.m33, transform.m34,
+                    transform.m41, transform.m42, transform.m43, transform.m44].map(Double.init)
         }
         return nil
     }

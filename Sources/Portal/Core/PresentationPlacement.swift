@@ -113,12 +113,12 @@ struct PresentationPlacementPlan {
         var anchor = CGPoint(x: 0.5, y: 0.5)
         var offset = CGSize.zero
         var centered = false
-        var preferredMovementAxis: PresentationPlacement.MovementAxis? = nil
+        var preferredMovementAxis: PresentationPlacement.MovementAxis?
 
         func equivalent(to other: Self) -> Bool {
-            func close(_ a: CGRect, _ b: CGRect) -> Bool {
-                abs(a.minX - b.minX) <= 0.5 && abs(a.minY - b.minY) <= 0.5 &&
-                abs(a.width - b.width) <= 0.5 && abs(a.height - b.height) <= 0.5
+            func close(_ first: CGRect, _ second: CGRect) -> Bool {
+                abs(first.minX - second.minX) <= 0.5 && abs(first.minY - second.minY) <= 0.5 &&
+                abs(first.width - second.width) <= 0.5 && abs(first.height - second.height) <= 0.5
             }
             return anchor == other.anchor && offset == other.offset && centered == other.centered &&
                 preferredMovementAxis == other.preferredMovementAxis &&

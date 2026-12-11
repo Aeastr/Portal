@@ -111,8 +111,7 @@ final class SharedElementController<Content: View>: HostedContentController<Host
             guard let self else { return }
             self.isAppearing = appearing
             self.appearanceTransition = self.enclosingTransition
-            if appearing { self.register() }
-            else { self.registry?.willDisappear(self) }
+            if appearing { self.register() } else { self.registry?.willDisappear(self) }
         }
     }
 

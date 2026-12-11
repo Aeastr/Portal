@@ -58,8 +58,7 @@ final class SharedElementPageProgressTests: XCTestCase {
             XCTAssertEqual(tile.size, source.size)
             XCTAssertEqual(tile.midX, destination.midX + (source.midX - destination.midX) * x / 466, accuracy: 0.000001)
             XCTAssertTrue(PresentationGeometry.isUsable(tile))
-            if x > 466 { XCTAssertNotEqual(tile.origin, source.origin) }
-            else { XCTAssertEqual(tile, source) }
+            if x > 466 { XCTAssertNotEqual(tile.origin, source.origin) } else { XCTAssertEqual(tile, source) }
         }
     }
 
