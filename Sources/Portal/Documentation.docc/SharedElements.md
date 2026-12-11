@@ -4,15 +4,14 @@ Mark the corresponding elements and let navigation drive the transition.
 
 ```swift
 @Namespace private var elements
-@State private var selected: Photo?
 
 var body: some View {
     NavigationStack {
-        Button { selected = photo } label: {
+        NavigationLink(value: photo) {
             Thumbnail(photo)
                 .sharedElementSource(id: photo.id, in: elements)
         }
-        .navigationDestination(item: $selected) { photo in
+        .navigationDestination(for: Photo.self) { photo in
             VStack {
                 PhotoImage(photo)
                     .sharedElementDestination(id: photo.id, in: elements)
@@ -50,7 +49,8 @@ can change while the destination is presented.
 
 Use the same view structure at both endpoints to interpolate internal layout,
 corner radius, font size, and other animatable values. A custom view can conform to
-`Animatable` for its own values, as the example's symbol tile does. Different view
+`Animatable` for its own values, as the example app's album cover does for its
+corner radius. Different view
 structures use a geometry transition with a handoff at the endpoint. There is no
 crossfade between partially transparent copies.
 
