@@ -1,26 +1,14 @@
 # ``PortalTransitions``
 
-Animate SwiftUI views between navigation contexts with a shared overlay layer.
+Migration diagnostics for Portal 6.1 applications.
 
-@Options {
-    @TopicsVisualStyle(detailedGrid)
-}
+Portal 7 replaces the previous window and `CrossModel` engine. Add the `Portal`
+product and change `import PortalTransitions` to `import Portal`.
 
-## Overview
+- Use `Lift(isPresented:content:)` to keep one live subtree above its original layout.
+- Use `sharedElementSource(id:in:)` and `sharedElementDestination(id:in:)` for screen transitions.
+- Remove `PortalContainer`, `.portalTransition`, and the separately constructed transition layer.
+- Use SwiftUI's `withAnimation`, `.animation(_:value:)`, and transactions.
 
-PortalTransitions connects matching source and destination views, then animates a layer between their positions. Begin with <doc:GettingStarted>, then use the customization and advanced guides as your interaction requires.
-
-## Topics
-
-### Start Here
-
-- <doc:GettingStarted>
-
-### Shape the Transition
-
-- <doc:Customization>
-- <doc:Advanced>
-
-### Diagnose a Transition
-
-- <doc:Development>
+This compatibility product contains unavailable declarations with migration messages;
+it does not retain the 6.1 implementation.

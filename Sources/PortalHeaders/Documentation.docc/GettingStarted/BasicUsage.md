@@ -2,7 +2,9 @@
 
 PortalHeaders creates scroll-based header transitions that smoothly flow into the navigation bar, similar to native iOS apps like Music and Photos.
 
-**Requires iOS 18+** due to advanced scroll tracking APIs.
+**Requires iOS 16+ or macOS 15+.** iOS 18+ and macOS use SwiftUI scroll tracking;
+iOS 16–17 use a UIKit scroll observer. Apps with an iOS 12 deployment target can
+import the package and guard header use with an availability check.
 
 ## Quick Start
 
