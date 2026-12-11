@@ -1,5 +1,9 @@
 #if canImport(UIKit)
+#if DEBUG
+@_spi(PortalExample) import Portal
+#else
 import Portal
+#endif
 import SwiftUI
 
 @available(iOS 16.0, *)
@@ -7,6 +11,11 @@ public struct SharedElementExample: View {
     @Namespace private var elements
     @State private var sheetItem: Item?
     @State private var showsGrid = true
+    #if DEBUG
+    @State private var recording = false
+    @State private var report: URL?
+    @State private var exportFailed = false
+    #endif
     
     public init() {}
     
@@ -45,11 +54,36 @@ public struct SharedElementExample: View {
                          "Navigation opens a page; swipe back to return. Sheet opens a sheet; drag down to return.")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Picker("Layout", selection: $showsGrid) {
-                        Label("Grid", systemImage: "square.grid.2x2").tag(true)
-                        Label("List", systemImage: "list.bullet").tag(false)
+                    #if DEBUG
+                    Menu {
+                        layoutPicker
+                        Divider()
+                        if recording {
+                            Button("Stop and Save Diagnostics") {
+                                recording = false
+                                Task {
+                                    do { report = try await PortalTransitionDiagnostics.finish() }
+                                    catch { exportFailed = true }
+                                }
+                            }
+                        } else {
+                            if let report { ShareLink("Share Diagnostics", item: report) }
+                            Button("Record Transitions") {
+                                report = nil
+                                PortalTransitionDiagnostics.start()
+                                recording = true
+                            }
+                        }
+                    } label: {
+                        Label("Layout and Diagnostics", systemImage: recording ? "record.circle" :
+                              (showsGrid ? "square.grid.2x2" : "list.bullet"))
                     }
-                    .pickerStyle(.menu)
+                    .alert("Couldn’t save diagnostics. Record the transition again.", isPresented: $exportFailed) {
+                        Button("OK", role: .cancel) {}
+                    }
+                    #else
+                    layoutPicker
+                    #endif
                 }
             }
             .background(Color(uiColor: .systemGroupedBackground))
@@ -65,6 +99,14 @@ public struct SharedElementExample: View {
         }
     }
     
+    private var layoutPicker: some View {
+        Picker("Layout", selection: $showsGrid) {
+            Label("Grid", systemImage: "square.grid.2x2").tag(true)
+            Label("List", systemImage: "list.bullet").tag(false)
+        }
+        .pickerStyle(.menu)
+    }
+
     private func albumLinks(_ items: [Item]) -> some View {
         ForEach(items) { item in
             if item.opensSheet {

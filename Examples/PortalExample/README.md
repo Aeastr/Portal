@@ -82,6 +82,14 @@ stay opaque throughout.
 All examples live in this app's `Screens` folder. The app links to the local
 Portal package at the repository root.
 
+## Fade
+
+Tap the sun to open the moon, then tap the moon or drag down to return.
+Each disc keeps its artwork during movement. Compare **Always** with **Never**
+to see the overlay fade away or disappear immediately at the end. Choose one
+direction or change the two colours. The arriving disc stays fully opaque.
+The initial settings match Portal’s defaults.
+
 ## Toolbar profile
 
 In the **Profile** tab, tap the 40-point toolbar avatar to expand it into a sheet

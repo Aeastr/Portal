@@ -21,17 +21,15 @@ public enum SharedElementFade: Hashable, Sendable {
 }
 
 @available(iOS 16.0, *)
-struct SharedElementFadeSettings: EnvironmentKey, Sendable {
-    let mode: SharedElementFade
-    let fadeIn: Bool
-    static let defaultValue = Self(mode: .always, fadeIn: false)
+private enum SharedElementFadeKey: EnvironmentKey {
+    static let defaultValue = SharedElementFade.always
 }
 
 @available(iOS 16.0, *)
 extension EnvironmentValues {
-    var portalSharedElementFade: SharedElementFadeSettings {
-        get { self[SharedElementFadeSettings.self] }
-        set { self[SharedElementFadeSettings.self] = newValue }
+    var portalSharedElementFade: SharedElementFade {
+        get { self[SharedElementFadeKey.self] }
+        set { self[SharedElementFadeKey.self] = newValue }
     }
 }
 
@@ -40,9 +38,9 @@ public extension View {
     /// Fades the overlay at the selected endpoints after native movement ends.
     /// Apply to a common ancestor or after each marker. The arriving endpoint
     /// supplies the setting, including when an interactive transition cancels.
-    /// Set `fadeIn` to gently reveal the inline content under the fading overlay.
-    func sharedElementFade(_ mode: SharedElementFade, fadeIn: Bool = false) -> some View {
-        environment(\.portalSharedElementFade, .init(mode: mode, fadeIn: fadeIn))
+    /// The arriving view is fully visible beneath the overlay. Defaults to `.always`.
+    func sharedElementFade(_ mode: SharedElementFade) -> some View {
+        environment(\.portalSharedElementFade, mode)
     }
 
     /// Marks the departing element. Match its identifier and namespace at the destination.
@@ -150,6 +148,13 @@ final class SharedElementController<Content: View>: HostedContentController<Host
         onLayout = { [weak self] in self?.geometryChanged() }
         onAppearance = { [weak self] appearing in
             guard let self else { return }
+            // Scrolling an ancestor need not lay out the marker. Sample before
+            // the outgoing page commits its offscreen model position.
+            if !appearing, self.role == .source, let window = self.anchor.window,
+               let visible = self.anchor.layer.presentation(), let canvas = window.layer.presentation() {
+                let frame = visible.convert(visible.bounds, to: canvas)
+                if PresentationGeometry.isUsable(frame) { self.lastFrame = frame }
+            }
             self.isAppearing = appearing
             self.appearanceTransition = self.enclosingTransition
             if appearing { self.register() } else { self.registry?.willDisappear(self) }
@@ -204,7 +209,10 @@ final class SharedElementController<Content: View>: HostedContentController<Host
     private func register() {
         guard let window = anchor.window else { return }
         let next = SharedElementRegistry.registry(for: window)
-        if registry !== next { registry?.unregister(self, returning: false) }
+        if let previous = registry, previous !== next {
+            previous.unregister(self, returning: false)
+            lastFrame = anchor.convert(anchor.bounds, to: window)
+        }
         registry = next
         next.register(self, appearing: isAppearing)
     }
@@ -213,7 +221,7 @@ final class SharedElementController<Content: View>: HostedContentController<Host
         if !isFloating, let window = anchor.window, !anchor.bounds.isEmpty {
             // During navigation, the model frame can already be the offscreen final
             // position. Keep the last visible source frame until that transition ends.
-            if lastFrame.isNull || (isAppearing && (enclosingTransition == nil || role == .destination)) {
+            if lastFrame.isNull || enclosingTransition == nil || (isAppearing && role == .destination) {
                 lastFrame = anchor.convert(anchor.bounds, to: window)
             }
         }

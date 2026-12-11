@@ -33,7 +33,7 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		2DFA6E4C30CB69B400058560 /* Screens */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Screens; sourceTree = "<group>"; };
-		A70000000000000000000017 /* PortalTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ../../Tests/PortalTests; sourceTree = "<group>"; };
+		A70000000000000000000017 /* ../../Tests/PortalTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = ../../Tests/PortalTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -61,7 +61,7 @@
 			children = (
 				2DFA6E5930CB6C6B00058560 /* icon.icon */,
 				2DFA6E4C30CB69B400058560 /* Screens */,
-				A70000000000000000000017 /* PortalTests */,
+				A70000000000000000000017 /* ../../Tests/PortalTests */,
 				A70000000000000000000011 /* PortalExampleApp.swift */,
 				A70000000000000000000015 /* README.md */,
 				A70000000000000000000021 /* Products */,
@@ -105,17 +105,18 @@
 		};
 		A70000000000000000000034 /* PortalDeviceTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A70000000000000000000043 /* Build configuration list for PortalDeviceTests */;
+			buildConfigurationList = A70000000000000000000043 /* Build configuration list for PBXNativeTarget "PortalDeviceTests" */;
 			buildPhases = (
 				A70000000000000000000035 /* Sources */,
 				A70000000000000000000036 /* Frameworks */,
 			);
-			buildRules = ();
+			buildRules = (
+			);
 			dependencies = (
 				A70000000000000000000071 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				A70000000000000000000017 /* PortalTests */,
+				A70000000000000000000017 /* ../../Tests/PortalTests */,
 			);
 			name = PortalDeviceTests;
 			packageProductDependencies = (
@@ -134,11 +135,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
-					A70000000000000000000034 = {
-						TestTargetID = A70000000000000000000030;
-					};
 					A70000000000000000000030 = {
 						CreatedOnToolsVersion = 26.0;
+					};
+					A70000000000000000000034 = {
+						TestTargetID = A70000000000000000000030;
 					};
 				};
 			};
@@ -184,7 +185,8 @@
 		A70000000000000000000035 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = ();
+			files = (
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -338,7 +340,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A70000000000000000000043 /* Build configuration list for PortalDeviceTests */ = {
+		A70000000000000000000043 /* Build configuration list for PBXNativeTarget "PortalDeviceTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A70000000000000000000065 /* Debug */,
@@ -348,7 +350,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
 
 /* Begin XCSwiftPackageProductDependency section */
 		A70000000000000000000051 /* Portal */ = {

@@ -11,6 +11,58 @@ final class SharedElementFlight {
     private var source: (any SharedElementEndpoint)?
     private let destination: any SharedElementEndpoint
     private let sourceFrame: CGRect
+    private var scrollOrigins: [ScrollOrigin] = []
+
+    private struct ScrollOrigin {
+        weak var view: UIScrollView?
+        let offset: CGPoint
+    }
+
+    // Fallback for transitions that don't expose a matching source page.
+    private func captureScrollOrigins() {
+        scrollOrigins.removeAll()
+        var ancestor = source?.anchor.superview
+        while let view = ancestor {
+            if let scroll = view as? UIScrollView {
+                scrollOrigins.append(ScrollOrigin(view: scroll, offset: scroll.contentOffset))
+            }
+            ancestor = view.superview
+        }
+    }
+
+    // Measure inside the source page, excluding UIKit's animated page transform.
+    // A navigation page rests in its container. A full-window presenter can be
+    // scaled behind a sheet, so use the window's unscaled bounds in that case.
+    static func restingFrame(of endpoint: any SharedElementEndpoint, in window: UIWindow,
+                             coordinator: any UIViewControllerTransitionCoordinator, pageKey: UITransitionContextViewControllerKey) -> CGRect? {
+        let anchor = endpoint.anchor
+        guard anchor.window === window,
+              let page = coordinator.viewController(forKey: pageKey)?.viewIfLoaded,
+              anchor.isDescendant(of: page), page !== anchor else { return nil }
+        let local = anchor.convert(anchor.bounds, to: page)
+        guard PresentationGeometry.isUsable(local) else { return nil }
+        let relative = local.offsetBy(dx: -page.bounds.minX, dy: -page.bounds.minY)
+        let container = coordinator.containerView
+        if coordinator.presentationStyle == .none, container.window === window,
+           container.bounds.size == page.bounds.size {
+            return container.convert(relative.offsetBy(dx: container.bounds.minX, dy: container.bounds.minY), to: window)
+        }
+        guard page.bounds.size == window.bounds.size else { return nil }
+        return relative.offsetBy(dx: window.bounds.minX, dy: window.bounds.minY)
+    }
+
+    private var landingFrame: CGRect {
+        if let source, let coordinator = nativeTransition?.coordinator,
+           let current = Self.restingFrame(of: source, in: window, coordinator: coordinator, pageKey: .to) {
+            return current
+        }
+        return scrollOrigins.reduce(sourceFrame) { frame, origin in
+            guard let offset = origin.view?.contentOffset else { return frame }
+            return frame.offsetBy(dx: origin.offset.x - offset.x, dy: origin.offset.y - offset.y)
+        }
+    }
+
+    var resolveSource: (() -> (any SharedElementEndpoint)?)?
     private let contentReturning: Bool
     private(set) var returning: Bool
     private let entryID = UUID()
@@ -65,6 +117,8 @@ final class SharedElementFlight {
             "source": PortalDiagnosticsRecorder.endpoint(source), "destination": PortalDiagnosticsRecorder.endpoint(destination)])
         let layer = PresentationLayer.acquire(in: window)
         self.layer = layer
+        nativeTransition = transition ?? coordinator.map { SharedElementTransition(coordinator: $0) }
+        if returning { captureScrollOrigins() }
         let first = returning ? destination : (source ?? destination)
         startFrame = returning ? visibleFrame(of: destination, in: layer) : sourceFrame
         lastEndFrame = endFrame
@@ -98,9 +152,7 @@ final class SharedElementFlight {
             "source": PortalDiagnosticsRecorder.endpoint(source), "destination": PortalDiagnosticsRecorder.endpoint(destination),
             "canvas": PortalDiagnosticsRecorder.view(host.view), "geometryOnly": geometryOnly])
 
-        if let coordinator {
-            let native = transition ?? SharedElementTransition(coordinator: coordinator)
-            nativeTransition = native
+        if let coordinator, let native = nativeTransition {
             if returning { native.trackSheetDismissal() }
             if #available(iOS 17.0, *) {
                 configureAnimations()
@@ -143,6 +195,12 @@ final class SharedElementFlight {
 
     private func updateFromNative() {
         guard let native = nativeTransition, native.result == nil else { return }
+        // A lazy grid can recreate the marker after the return starts.
+        if returning, source?.anchor.window !== window, let replacement = resolveSource?(), replacement !== source {
+            source = replacement
+            hiddenEndpoints.append(replacement.visibility.hide())
+            captureScrollOrigins()
+        }
         if let settlement = native.settlement, settlement.cancelled {
             handoffProgress?.cancel(at: settlement.progress)
         }
@@ -152,7 +210,7 @@ final class SharedElementFlight {
             // or a previous cancelled drag changed the content's resting layout.
             guard let sample = native.sheetSample, let layer, destination.anchor.window === window else { return }
             update(progress: value, path: sample.elementPath(
-                visibleDestination: visibleFrame(of: destination, in: layer), source: sourceFrame))
+                visibleDestination: visibleFrame(of: destination, in: layer), source: landingFrame))
         } else {
             update(progress: value)
         }
@@ -175,6 +233,7 @@ final class SharedElementFlight {
             hiddenEndpoints.append(source.visibility.hide())
             self.source = source
         }
+        captureScrollOrigins()
         previous.removeSampleObserver(id: entryID)
         nativeTransition = transition
         PortalDiagnosticsRecorder.record("flightHandoff", [
@@ -238,15 +297,19 @@ final class SharedElementFlight {
     }
 
     private var endFrame: CGRect {
-        // The source's page is moving independently beneath the presentation layer.
-        // Switching between its live and cached rect when it crosses a screen edge
-        // causes a discontinuity during an interactive pop.
-        if contentReturning { return sourceFrame }
+        if contentReturning { return landingFrame }
         if let frozenEndFrame { return frozenEndFrame }
         guard let layer else { return startFrame }
+        // An arriving navigation page can still be translated. Sheets may be
+        // inset, so their destination stays in the actual sheet coordinate space.
+        if let coordinator = nativeTransition?.coordinator, coordinator.presentationStyle == .none,
+           let current = Self.restingFrame(of: destination, in: window, coordinator: coordinator, pageKey: .to) {
+            return current
+        }
         let live = destination.anchor.window === window
             ? destination.anchor.convert(destination.anchor.bounds, to: layer) : .null
-        return PresentationGeometry.isUsable(live) ? live : destination.lastFrame
+        if PresentationGeometry.isUsable(live) { return live }
+        return PresentationGeometry.isUsable(lastEndFrame) ? lastEndFrame : destination.lastFrame
     }
 
     @available(iOS 17.0, *)
@@ -272,7 +335,9 @@ final class SharedElementFlight {
         progress.update(value)
         renderedProgress = value
         lastEndFrame = endFrame
-        let path = overridePath ?? .init(start: startFrame, end: lastEndFrame)
+        // A caught push runs its original path backwards toward the source.
+        let start = returning && !contentReturning ? landingFrame : startFrame
+        let path = overridePath ?? .init(start: start, end: lastEndFrame)
         let layoutChanged = !geometryPath.hasSameLayout(as: path)
         if layoutChanged { geometryPath = path }
         let frame = geometryPath.frame(at: value)
@@ -292,22 +357,23 @@ final class SharedElementFlight {
             "flight": entryID.uuidString, "progress": PortalDiagnosticsRecorder.number(value),
             "contentProgress": PortalDiagnosticsRecorder.number(contentProgress),
             "rootUpdateCount": rootUpdateCount, "layoutChanged": layoutChanged,
-            "startFrame": NSCoder.string(for: startFrame), "endFrame": NSCoder.string(for: lastEndFrame),
+            "startFrame": NSCoder.string(for: path.start), "endFrame": NSCoder.string(for: path.end),
+            "cachedSource": NSCoder.string(for: sourceFrame),
+            "windowBounds": NSCoder.string(for: window.bounds),
             "renderedFrame": NSCoder.string(for: frame), "usable": PresentationGeometry.isUsable(frame),
             "source": PortalDiagnosticsRecorder.endpoint(source), "destination": PortalDiagnosticsRecorder.endpoint(destination),
             "canvas": PortalDiagnosticsRecorder.view(hosting.view),
             "surfaceIsFrontmost": layer.map { $0.superview?.subviews.last === $0 } ?? false])
     }
 
-    // Apply opacity changes only after both views agree on a frame in the window.
+    // Fade only the overlay once both views agree on a frame in the window.
     private func fadeIfAligned(cancelled: Bool) -> Bool {
         guard let onFade, let canvas = hosting?.view, let layer,
               let nativeTransition, nativeTransition.result == cancelled,
               animationInstalled, !destination.reduceMotion, UIView.areAnimationsEnabled,
               let endpoint = (returning != cancelled ? source : destination),
               endpoint.anchor.window === window else { return false }
-        let settings = endpoint.transitionEnvironment.portalSharedElementFade
-        guard settings.mode.includes(endpoint.role) else { return false }
+        guard endpoint.transitionEnvironment.portalSharedElementFade.includes(endpoint.role) else { return false }
         let frame = endpoint.anchor.convert(endpoint.anchor.bounds, to: layer)
         guard PresentationGeometry.isUsable(frame) else { return false }
         let target = contentReturning != returning ? 0.0 : 1.0
@@ -320,18 +386,15 @@ final class SharedElementFlight {
               abs(renderedFrame.height - frame.height) < 1 else { return false }
         progress.update(fraction)
         canvas.accessibilityElementsHidden = true
-        if settings.fadeIn {
-            // Animate only presentation opacity. Leave the user's model alpha
-            // intact even if another flight immediately takes over.
-            let inline = endpoint.hostedView.layer
-            let reveal = CABasicAnimation(keyPath: "opacity")
-            reveal.fromValue = inline.opacity * 0.85
-            reveal.toValue = inline.opacity
-            reveal.duration = 0.06
-            reveal.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            inline.add(reveal, forKey: "Portal.sharedElementReveal")
-        }
         onFade(self)
+        // The live endpoint is visible beneath the fading canvas and can scroll.
+        displayLink.start { [weak canvas, weak endpoint, weak layer] in
+            guard let canvas, let anchor = endpoint?.anchor, let layer,
+                  anchor.window === layer.window else { return }
+            let current = anchor.convert(anchor.bounds, to: layer)
+            canvas.transform = CGAffineTransform(translationX: current.midX - frame.midX,
+                                                 y: current.midY - frame.midY)
+        }
         PortalDiagnosticsRecorder.record("fadeStart", ["returning": returning, "frame": NSCoder.string(for: frame)])
         UIView.animate(withDuration: 0.1, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
             canvas.alpha = 0
@@ -343,6 +406,7 @@ final class SharedElementFlight {
     }
 
     func removeCanvas() {
+        displayLink.stop()
         progress.finish()
         layer?.remove(id: entryID)
         hosting = nil

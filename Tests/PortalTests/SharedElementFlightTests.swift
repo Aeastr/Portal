@@ -72,6 +72,32 @@ final class SharedElementFlightTests: XCTestCase {
         XCTAssertFalse(destination.hostedView.isHidden)
     }
 
+    func testReturnTracksNestedScrollingWithoutFollowingPageTranslation() {
+        let (window, source, destination) = endpoints()
+        let outer = UIScrollView(frame: window.bounds)
+        let inner = UIScrollView(frame: window.bounds)
+        window.addSubview(outer)
+        outer.addSubview(inner)
+        inner.addSubview(source.view)
+        outer.contentOffset.y = 20
+        let resting = source.lastFrame.offsetBy(dx: 0, dy: -20)
+        let coordinator = Coordinator()
+        let flight = SharedElementFlight(window: window, source: source, destination: destination,
+                                         sourceFrame: resting, returning: true)
+        flight.start(coordinator: coordinator)
+        outer.transform = CGAffineTransform(translationX: -80, y: 0)
+        for fraction in [0.5, 0.75, 1.0] {
+            outer.contentOffset.y = 20 + 40 * fraction
+            inner.contentOffset.x = 16 * fraction
+            coordinator.percentComplete = fraction
+            flight.sample()
+            let target = resting.offsetBy(dx: -16 * fraction, dy: -40 * fraction)
+            XCTAssertEqual(flight.renderedFrame, PresentationGeometry.interpolate(
+                from: destination.lastFrame, to: target, progress: fraction))
+        }
+        coordinator.complete(cancelled: false)
+    }
+
     func testInteractiveReturnKeepsRestingTargetWhenSourceCrossesScreenEdge() {
         let (window, source, destination) = endpoints()
         let restingSource = source.lastFrame

@@ -90,6 +90,33 @@ final class LiftSourceViewTests: XCTestCase {
         source.dismantle()
     }
 
+    func testMovingSourceKeepsOriginalReturnCompletion() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let scroll = UIScrollView(frame: window.bounds)
+        window.addSubview(scroll)
+        let source = makeSource()
+        source.frame = CGRect(x: 40, y: 200, width: 48, height: 48)
+        scroll.addSubview(source)
+        source.layoutIfNeeded()
+        let controller = source.controller
+        let content = HostedContentRoot(content: Text("Date"), environment: EnvironmentValues())
+        for presented in [true, false] {
+            controller.configure(content: content, isPresented: presented, binding: .constant(presented),
+                                 dismissal: .outsideInteraction, placement: .centered,
+                                 transaction: Transaction(animation: presented ? nil : .linear(duration: 1)))
+        }
+        let generation = controller.lifetime.generation
+        for offset: CGFloat in [15, 45, 30] {
+            scroll.contentOffset.y = offset
+            controller.anchor.setNeedsLayout()
+            controller.anchor.layoutIfNeeded()
+            XCTAssertEqual(controller.lifetime.phase, .returning)
+            XCTAssertEqual(controller.lifetime.generation, generation)
+            XCTAssertEqual(controller.hosting.view.frame.midY, source.frame.midY - offset)
+        }
+        source.dismantle()
+    }
+
     private func makeSource() -> LiftSourceView<Text> {
         LiftSourceView(controller: LiftController(content:
             HostedContentRoot(content: Text("Date"), environment: EnvironmentValues())))

@@ -50,14 +50,13 @@ Apply the modifier to a common ancestor of the markers, or after each marker
 for independent settings. The endpoint that becomes visible supplies the setting.
 
 ```swift
-.sharedElementFade(.onSource, fadeIn: true)
+.sharedElementFade(.onSource)
 ```
 
 Use `.always` for both endpoints, `.onSource` for the original view,
 `.onDestination` for the detail view, or `.never` for an immediate handoff.
-A cancelled dismissal lands on the destination. The optional fade-in takes
-the inline view from 85% to full opacity over the first 60 milliseconds of
-the overlay fade. The default is `.always` with fade-in off.
+A cancelled dismissal lands on the destination. The default is `.always`.
+Only the overlay changes opacity during the handoff.
 
 ## From a toolbar item to a sheet
 

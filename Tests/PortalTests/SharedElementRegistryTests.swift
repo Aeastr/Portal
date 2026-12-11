@@ -7,6 +7,38 @@ import XCTest
 @available(iOS 16.0, *)
 @MainActor
 final class SharedElementRegistryTests: XCTestCase {
+    func testScrolledSourceAndResizedDestinationUseCurrentPageLayout() {
+        let scene = Scene()
+        let source = scene.endpoint(.source, page: scene.sourcePage)
+        let destination = scene.endpoint(.destination, page: scene.destinationPage)
+        let scroll = UIScrollView(frame: scene.window.bounds)
+        scene.sourcePage.view.addSubview(scroll)
+        scroll.addSubview(source.view)
+        scroll.contentOffset.y = 60
+        let push = scene.transition()
+        scene.sourcePage.view.transform = CGAffineTransform(translationX: -90, y: 0)
+        scene.destinationPage.view.transform = CGAffineTransform(translationX: 200, y: 0)
+        XCTAssertEqual(SharedElementFlight.restingFrame(of: source, in: scene.window, coordinator: push, pageKey: .from),
+                       CGRect(x: 24, y: 60, width: 72, height: 72))
+        destination.view.frame = CGRect(x: 45, y: 80, width: 280, height: 280)
+        XCTAssertEqual(SharedElementFlight.restingFrame(of: destination, in: scene.window, coordinator: push, pageKey: .to),
+                       destination.view.frame)
+    }
+
+    func testReturnAfterWindowResizeUsesReflowedSourceInsideScaledPresenter() {
+        let scene = Scene()
+        let source = scene.endpoint(.source, page: scene.sourcePage)
+        let pop = scene.transition(returning: true)
+        pop.presentationStyle = .pageSheet
+        scene.window.bounds.size = CGSize(width: 951, height: 669)
+        scene.sourcePage.view.frame = scene.window.bounds
+        scene.sourcePage.view.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+        source.view.frame = CGRect(x: 390, y: 95, width: 132, height: 132)
+        XCTAssertEqual(SharedElementFlight.restingFrame(of: source, in: scene.window, coordinator: pop, pageKey: .to),
+                       source.view.frame)
+        XCTAssertNil(SharedElementFlight.restingFrame(of: source, in: UIWindow(), coordinator: pop, pageKey: .to))
+    }
+
     func testFirstSheetLayoutPreparesCanvasBeforeTheNextMainQueueTurn() async throws {
         let scene = Scene()
         let source = scene.endpoint(.source, page: scene.sourcePage)
