@@ -1,6 +1,6 @@
 # Portal Examples
 
-In Xcode 27.1 or later, open [PortalExample.xcodeproj](PortalExample.xcodeproj), choose the **PortalExample**
+In Xcode 27.1 or later, open [PortalExample.xcworkspace](PortalExample.xcworkspace), choose the **PortalExample**
 scheme, and select an iPhone running iOS 16 or later.
 
 ## Wheels
@@ -106,7 +106,7 @@ previous scroll position, and switching tabs while a header is partially collaps
 ## Command-line device build
 
 ```sh
-xcodebuild -project Examples/PortalExample/PortalExample.xcodeproj \
+xcodebuild -workspace Examples/PortalExample/PortalExample.xcworkspace \
   -scheme PortalExample -configuration Debug \
   -destination 'generic/platform=iOS' build \
   CODE_SIGNING_ALLOWED=NO

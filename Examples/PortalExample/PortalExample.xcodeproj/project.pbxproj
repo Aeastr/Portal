@@ -151,9 +151,6 @@
 				Base,
 			);
 			mainGroup = A70000000000000000000020;
-			packageReferences = (
-				A70000000000000000000050 /* XCLocalSwiftPackageReference "../.." */,
-			);
 			productRefGroup = A70000000000000000000021 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -352,22 +349,14 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		A70000000000000000000050 /* XCLocalSwiftPackageReference "../.." */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../..;
-		};
-/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		A70000000000000000000051 /* Portal */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A70000000000000000000050 /* XCLocalSwiftPackageReference "../.." */;
 			productName = Portal;
 		};
 		A70000000000000000000052 /* Portal */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A70000000000000000000050 /* XCLocalSwiftPackageReference "../.." */;
 			productName = Portal;
 		};
 /* End XCSwiftPackageProductDependency section */
