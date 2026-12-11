@@ -10,11 +10,11 @@ struct ExampleWheel: View, Animatable {
     @Binding var value: Int
     @Binding var isExpanded: Bool
     let vertical: Bool
-    let title: String
+    let title: String?
     let compact: Bool
     nonisolated var progress: CGFloat
 
-    init(_ title: String, value: Binding<Int>, isExpanded: Binding<Bool>,
+    init(_ title: String? = nil, value: Binding<Int>, isExpanded: Binding<Bool>,
          vertical: Bool, compact: Bool = false) {
         self.compact = compact
         self.title = title
@@ -44,7 +44,7 @@ private struct WheelRepresentable: UIViewRepresentable {
     @Binding var isExpanded: Bool
     let range: ClosedRange<Int>
     let vertical: Bool
-    let title: String
+    let title: String?
     let compact: Bool
     let progress: CGFloat
 
@@ -59,7 +59,7 @@ private struct WheelRepresentable: UIViewRepresentable {
         view.onOpen = { isExpanded = true }
         view.onClose = { isExpanded = false }
         view.onChange = { value = $0 }
-        view.accessibilityLabel = title
+        view.accessibilityLabel = title ?? "Value"
         view.compact = compact
         view.caption.text = title
         UIView.performWithoutAnimation {
@@ -94,7 +94,7 @@ struct ExampleWheelGeometry {
         let text = title as NSString
         let startWidth = ceil(text.size(withAttributes: [.font: resting]).width)
         let endWidth = ceil(text.size(withAttributes: [.font: expanded]).width)
-        let height = ceil(resting.lineHeight)
+        let height = title.isEmpty ? 0 : ceil(resting.lineHeight)
         let restingSize = CGSize(width: compact ? 60 : (vertical ? 70 : 140), height: vertical ? 50 : 52)
         let expandedSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
         capsuleSize = CGSize(width: restingSize.width + (expandedSize.width - restingSize.width) * progress,
@@ -112,7 +112,7 @@ struct ExampleWheelGeometry {
         let caption = CGRect(x: captionCenter.x - captionSize.width * captionScale / 2,
                              y: captionCenter.y - captionSize.height * captionScale / 2,
                              width: captionSize.width * captionScale, height: captionSize.height * captionScale)
-        bounds = capsule.union(caption)
+        bounds = title.isEmpty ? capsule : capsule.union(caption)
     }
 }
 
@@ -323,6 +323,7 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         let restingFont = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .medium), compatibleWith: traitCollection)
         let expandedFont = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), compatibleWith: traitCollection)
         let expandedCapsuleSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
+        caption.isHidden = (caption.text ?? "").isEmpty
         caption.alpha = compact ? progress : 1
         caption.bounds.size = geometry.captionSize
         caption.center = CGPoint(x: capsule.center.x + geometry.captionCenter.x,
@@ -331,7 +332,7 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         caption.font = progress >= 0.5 ? expandedFont : restingFont
         caption.textColor = progress >= 0.5 ? .label : .secondaryLabel
         let end = ExampleWheelGeometry(title: caption.text ?? "", vertical: vertical, progress: 1, compact: compact, traits: traitCollection)
-        backdrop.update(capsule: capsule.frame, title: caption.frame,
+        backdrop.update(capsule: capsule.frame, title: caption.isHidden ? .null : caption.frame,
                         expandedCapsule: CGSize(width: expandedCapsuleSize.width * 1.05,
                                                 height: expandedCapsuleSize.height * 1.05),
                         expandedTitle: CGSize(width: end.captionSize.width * 1.1, height: end.captionSize.height * 1.1),
