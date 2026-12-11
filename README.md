@@ -34,6 +34,14 @@ Link the **Portal** product and add `import Portal`.
 Requires Swift 6.2+ and iOS/iPadOS 16+ (18+ for collapsing headers).
 See [compatibility details](Sources/Portal/Documentation.docc/Portal.md) for older deployment targets.
 
+## Components
+
+| Component | Use |
+| --- | --- |
+| [Lift](#lift) | Expand live content above its layout. |
+| [Shared elements](#shared-elements) | Transition matching views between screens. |
+| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. |
+
 ## Lift
 
 Expand live content above its layout with a binding.
