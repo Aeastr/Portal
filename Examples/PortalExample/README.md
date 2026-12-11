@@ -82,6 +82,13 @@ stay opaque throughout.
 All examples live in this app's `Screens` folder. The app links to the local
 Portal package at the repository root.
 
+## Toolbar profile
+
+In the **Profile** tab, tap the 40-point toolbar avatar to expand it into a sheet
+with an 80% detent. Tap the dimmed background, tap the large avatar, or drag down
+to dismiss. Reverse a partial drag to check cancellation. A quick flick should
+let the avatar spring back to its toolbar position without a jump.
+
 ## Headers
 
 The **Headers** tab appears on iOS/iPadOS 18+. Compare title-only, image-only, and combined

@@ -46,11 +46,12 @@ fade during the trip. If the endpoint is missing or the frames disagree by a
 point or more, Portal removes the overlay immediately to avoid a double image.
 A new flight for the same element removes any remaining overlay.
 
-## Sheet settling and issue 69
+## From a toolbar item to a sheet
 
-[Issue 69](https://github.com/Aeastr/Portal/issues/69) describes a jump when
-tapping outside a partially presented sheet. The example in
-`Examples/Issue69Repro` also exercises an opening snap and fast dismissal.
+The **Profile** tab in the example app matches a toolbar avatar to an image
+inside a sheet with `.presentationDetents([.fraction(0.8)])`. See
+`Screens/ToolbarProfileExample.swift` for the source and destination markers.
+
 When opening, Portal follows UIKit's transition timing so changes to the sheet's
 insets do not leave the element short of its destination. After a drag, Portal
 measures the remaining travel to UIKit's dismissal position, which can lie
