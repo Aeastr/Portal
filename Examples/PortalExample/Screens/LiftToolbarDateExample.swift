@@ -99,7 +99,7 @@ struct LiftToolbarDateExample: View {
 }
 
 @available(iOS 16.0, *)
-private struct ToolbarDateLift: View {
+struct ToolbarDateLift: View {
     @Binding var selection: Date
     @Binding var isExpanded: Bool
     let vertical: Bool
@@ -118,7 +118,7 @@ private struct ToolbarDateLift: View {
 }
 
 @available(iOS 27.1, *)
-private struct DateToolbarAxisReader: UIViewRepresentable {
+struct DateToolbarAxisReader: UIViewRepresentable {
     @Binding var isVertical: Bool
 
     func makeUIView(context: Context) -> AxisView {
