@@ -17,8 +17,11 @@ Presentation surfaces are installed automatically in the existing window or navi
 container and removed when empty. Headers use their navigation container so presented
 sheets retain their normal stacking order. No root wrapper is required.
 
-Apps targeting iOS 12 and later can add and import the package. Use availability
-checks before constructing these components on an older deployment target.
+The package requires Swift 6.2+ and can be imported by apps targeting iOS 12+ or
+macOS 10.15+. Its components use UIKit. Use availability checks such as
+`if #available(iOS 16, *)` before constructing components on older iOS deployment
+targets, keeping your existing interface as the fallback. Native macOS header support
+from 6.1 is retired in Portal 7.
 
 ## Topics
 

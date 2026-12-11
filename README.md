@@ -30,39 +30,15 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-Add the **Portal** product to your app target and use `import Portal` for all three components:
+Link the **Portal** product and add `import Portal`.
+Requires Swift 6.2+ and iOS/iPadOS 16+ (18+ for collapsing headers).
+See [compatibility details](Sources/Portal/Documentation.docc/Portal.md) for older deployment targets.
 
-| Component | Use |
-| --- | --- |
-| `Lift` | Lift live content on iOS/iPadOS 16+. |
-| Shared element modifiers | Transition elements between screens on iOS/iPadOS 16+. |
-| `CollapsingHeader` | Flow a scrolling header into its navigation item on iOS/iPadOS 18+. |
+## Lift
 
-The package can be added to apps targeting **iOS 12+ or macOS 10.15+**. Each component
-declares its own availability, so older apps can import the package and use
-`if #available(iOS 16, *)` around supported features, with their existing interface
-as the fallback. The badges above show the minimum version that runs the components.
-Swift 6.2 remains the compiler requirement. The components use UIKit; native macOS
-header support from 6.1 is retired in this release.
-
-On iOS 18+, lifted content and custom shared element transitions use the supplied
-SwiftUI animation for their UIKit geometry. On iOS 16–17, that movement uses a
-0.35-second ease-in-out animation; SwiftUI content still receives the original
-transaction. Navigation and sheet transitions follow UIKit's transition coordinator
-on all supported versions. Shared element styling morphs require iOS 17+; iOS 16
-animates geometry and hands off to the destination's styling. Headers follow their
-containing scroll view's actual offset, including programmatic scrolling and restoration.
-
-## Usage
-
-To install the examples on an iPhone or iPad, open
-[PortalExample.xcodeproj](Examples/PortalExample/PortalExample.xcodeproj), select your
-signing team, and run the `PortalExample` scheme. The app links to this local checkout.
-See the [device example guide](Examples/PortalExample/README.md) for details.
+Expand live content above its layout with a binding.
 
 ```swift
-import Portal
-
 Lift(isPresented: $expanded) {
     MyControl()
         .frame(width: expanded ? 280 : 140)
@@ -72,48 +48,50 @@ Lift(isPresented: $expanded) {
 .liftDismissal(.outsideInteraction)
 ```
 
-`Lift` retains the same content while it occupies the presentation layer. For screen
-transitions, mark the corresponding views with `.sharedElementSource(id:in:)` and
-`.sharedElementDestination(id:in:)`; navigation drives the transition. Both install
-their presentation layer in the source's existing window automatically.
+[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md)
 
-Use `.liftAvoidance(...)` to customize edge spacing, status-area and camera-cutout
-avoidance, optional safe-area constraints, and additional excluded rectangles.
-`.liftAvoidance(.automatic, .tabBar)` also avoids visible tab bars, keeping a
-toolbar lift in the vertical gap when it fits and moving it sideways when needed.
+## Shared elements
 
-Shared element sources stay hidden while their destination is presented. Pass
-`hidesWhilePresented: false` to `sharedElementSource` to show the source again after
-the opening animation, including behind a sheet.
+Give matching views the same ID and namespace; navigation drives the transition.
 
-See [lifting content](Sources/Portal/Documentation.docc/LiftingContent.md),
-[shared element transitions](Sources/Portal/Documentation.docc/SharedElements.md), and
-the [6.1 → 7 migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md).
+```swift
+@Namespace private var elements
 
-On iOS 18+, put the header directly in its screen's scroll view:
+var body: some View {
+    NavigationStack {
+        NavigationLink {
+            PhotoImage(photo)
+                .sharedElementDestination(id: photo.id, in: elements)
+        } label: {
+            Thumbnail(photo)
+                .sharedElementSource(id: photo.id, in: elements)
+        }
+    }
+}
+```
+
+[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+
+## Collapsing headers
+
+Place a header in your scroll view to move its title into the navigation bar.
 
 ```swift
 NavigationStack {
     ScrollView {
-        CollapsingHeader("Photos", subtitle: "My Collection", compact: .titleAndAccessory) {
-            Image(systemName: "photo.on.rectangle.angled")
-                .font(.system(size: 64))
-        }
+        CollapsingHeader("Photos", subtitle: "My Collection")
         PhotoGrid()
     }
 }
 ```
 
-The header installs its compact content in that screen's navigation item. The title
-and accessory move continuously, with real inline and navigation content at the endpoints.
-See [collapsing headers](Sources/Portal/Documentation.docc/CollapsingHeaders.md).
+[Accessories, snapping, and more →](Sources/Portal/Documentation.docc/CollapsingHeaders.md)
 
 ## Documentation
 
-- [Portal components](Sources/Portal/Documentation.docc/Portal.md)
-- [Collapsing headers](Sources/Portal/Documentation.docc/CollapsingHeaders.md)
-
-The Portal target has one DocC catalog with guides and API documentation. Build documentation in Xcode to browse it.
+- [Component guides and API reference](Sources/Portal/Documentation.docc/Portal.md) — build documentation in Xcode to browse the full reference.
+- [Example app](Examples/PortalExample/README.md)
+- [Migrating from 6.1 to 7](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Contributing
 
