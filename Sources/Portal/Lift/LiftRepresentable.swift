@@ -279,8 +279,10 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             }
             return
         }
-        // Only a new target starts an animation. Sampled content sizes never enter
-        // this path during a flight. Real window/source/obstruction changes may retarget.
+        animateHost(to: frame)
+    }
+
+    private func animateHost(to frame: CGRect) {
         let generation = lifetime.setPresented(desiredPresentation)
         lastDiagnosticFrame = 0
         recordDiagnostics("liftAnimationStart", ["generation": generation,

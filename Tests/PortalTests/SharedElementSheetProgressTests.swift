@@ -10,7 +10,7 @@ final class SharedElementSheetProgressTests: XCTestCase {
 
     func testInsetFlickPreservesReleaseAndSettlesBeyondWindowEdge() throws {
         let motion = SharedElementSheetProgress(restingFrame: sheet(y: 235.7893864),
-                                               containerFrame: CGRect(x: 0, y: 0, width: 402, height: 874))
+                                                containerFrame: CGRect(x: 0, y: 0, width: 402, height: 874))
         let end = 892.1227197
         let distance = end - motion.restingFrame.minY
         var release = SharedElementSheetProgress.Release()
@@ -26,7 +26,7 @@ final class SharedElementSheetProgressTests: XCTestCase {
     func testTapDismissalUsesModelEndpointWithoutAPrecedingDrag() throws {
         let resting = CGRect(x: 8, y: 127 + 1.0 / 3, width: 450, height: 542 + 2.0 / 3)
         let motion = SharedElementSheetProgress(restingFrame: resting,
-                                               containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
+                                                containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
         let avatar = CGRect(x: 338, y: 28, width: 40, height: 40)
         for endY: CGFloat in [670, 678, 696] {
             var release = SharedElementSheetProgress.Release()
@@ -49,7 +49,7 @@ final class SharedElementSheetProgressTests: XCTestCase {
     func testDuoFlickEndsAtInsetBottomWithoutResizingAtHandoff() throws {
         let resting = CGRect(x: 8, y: 127 + 1.0 / 3, width: 450, height: 542 + 2.0 / 3)
         let motion = SharedElementSheetProgress(restingFrame: resting,
-                                               containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
+                                                containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
         let avatar = CGRect(x: 338, y: 28, width: 40, height: 40)
         var release = SharedElementSheetProgress.Release()
         let drag = try XCTUnwrap(motion.sample(visibleFrame: resting.offsetBy(dx: 0, dy: 194)))
