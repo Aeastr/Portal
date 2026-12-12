@@ -24,6 +24,16 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
+To try changes from all published Portal branches together, choose **Branch**
+and enter `dev` in Xcode, or use this dependency in `Package.swift`:
+
+```swift
+.package(url: "https://github.com/Aeastr/Portal.git", branch: "dev")
+```
+
+Update the package in Xcode or run `swift package update Portal` to pick up
+the latest [development changes](CONTRIBUTING.md#testing-with-dev).
+
 Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK. Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
 
 Apps with older deployment targets can import Portal and guard component use. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
