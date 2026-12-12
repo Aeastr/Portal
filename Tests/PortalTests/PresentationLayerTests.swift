@@ -74,10 +74,12 @@ final class PresentationLayerTests: XCTestCase {
         let root = HostedContentRoot(content: Text("Live"), environment: EnvironmentValues())
         let controller = LiftController(content: root)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
-        window.rootViewController = UIViewController()
-        window.rootViewController?.addChild(controller)
-        window.addSubview(controller.view)
-        controller.didMove(toParent: window.rootViewController)
+        let parent = UIViewController()
+        window.rootViewController = parent
+        window.addSubview(parent.view)
+        parent.addChild(controller)
+        parent.view.addSubview(controller.view)
+        controller.didMove(toParent: parent)
         controller.view.frame = CGRect(x: 50, y: 100, width: 88, height: 52)
         controller.view.layoutIfNeeded()
         let originalHost = controller.hosting

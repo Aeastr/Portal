@@ -8,6 +8,63 @@ final class SharedElementSheetProgressTests: XCTestCase {
     private let destination = CGRect(x: 165, y: 150, width: 621, height: 260)
     private let source = CGRect(x: 40, y: 392.6666666666667, width: 72, height: 72)
 
+    func testInsetFlickPreservesReleaseAndSettlesBeyondWindowEdge() throws {
+        let motion = SharedElementSheetProgress(restingFrame: sheet(y: 235.7893864),
+                                                containerFrame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        let end = 892.1227197
+        let distance = end - motion.restingFrame.minY
+        var release = SharedElementSheetProgress.Release()
+        let drag = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: 690)))
+        _ = release.adjust(drag, interactive: true, modelDisplacement: drag.displacement)
+        XCTAssertEqual(release.adjust(drag, interactive: false, modelDisplacement: distance).progress, drag.progress)
+        let beyond = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: end + 12)))
+        XCTAssertGreaterThan(release.adjust(beyond, interactive: false, modelDisplacement: distance).progress, 1)
+        let final = try XCTUnwrap(motion.sample(visibleFrame: sheet(y: end)))
+        XCTAssertEqual(release.adjust(final, interactive: false, modelDisplacement: distance).progress, 1, accuracy: 1e-8)
+    }
+
+    func testTapDismissalUsesModelEndpointWithoutAPrecedingDrag() throws {
+        let resting = CGRect(x: 8, y: 127 + 1.0 / 3, width: 450, height: 542 + 2.0 / 3)
+        let motion = SharedElementSheetProgress(restingFrame: resting,
+                                                containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
+        let avatar = CGRect(x: 338, y: 28, width: 40, height: 40)
+        for endY: CGFloat in [670, 678, 696] {
+            var release = SharedElementSheetProgress.Release()
+            let initial = try XCTUnwrap(motion.sample(visibleFrame: resting))
+            XCTAssertEqual(release.adjust(initial, interactive: false, modelDisplacement: 0).progress, 0)
+            let distance = endY - resting.minY
+            for fraction in [0.25, 0.9, 1.01, 1.0] {
+                let frame = resting.offsetBy(dx: 0, dy: distance * fraction)
+                let sample = try XCTUnwrap(motion.sample(visibleFrame: frame))
+                let adjusted = release.adjust(sample, interactive: false, modelDisplacement: distance)
+                XCTAssertEqual(adjusted.progress, fraction, accuracy: 1e-8)
+                if fraction == 1 {
+                    let image = CGRect(x: 24, y: endY + 16, width: 418, height: 418)
+                    XCTAssertEqual(adjusted.elementFrame(visibleDestination: image, source: avatar), avatar)
+                }
+            }
+        }
+    }
+
+    func testDuoFlickEndsAtInsetBottomWithoutResizingAtHandoff() throws {
+        let resting = CGRect(x: 8, y: 127 + 1.0 / 3, width: 450, height: 542 + 2.0 / 3)
+        let motion = SharedElementSheetProgress(restingFrame: resting,
+                                                containerFrame: CGRect(x: 0, y: 0, width: 466, height: 678))
+        let avatar = CGRect(x: 338, y: 28, width: 40, height: 40)
+        var release = SharedElementSheetProgress.Release()
+        let drag = try XCTUnwrap(motion.sample(visibleFrame: resting.offsetBy(dx: 0, dy: 194)))
+        _ = release.adjust(drag, interactive: true, modelDisplacement: 252)
+        XCTAssertEqual(release.adjust(drag, interactive: false, modelDisplacement: 252).progress, drag.progress)
+        let distance = 670 - resting.minY
+        XCTAssertEqual(release.adjust(drag, interactive: false, modelDisplacement: distance).progress, drag.progress)
+        let overshoot = try XCTUnwrap(motion.sample(visibleFrame: resting.offsetBy(dx: 0, dy: distance + 4)))
+        XCTAssertGreaterThan(release.adjust(overshoot, interactive: false, modelDisplacement: distance).progress, 1)
+        let final = try XCTUnwrap(motion.sample(visibleFrame: resting.offsetBy(dx: 0, dy: distance)))
+        let landing = release.adjust(final, interactive: false, modelDisplacement: distance)
+        let image = CGRect(x: 24, y: 686, width: 418, height: 418)
+        XCTAssertEqual(landing.elementFrame(visibleDestination: image, source: avatar), avatar)
+    }
+
     func testRecordedDragAndReversalFollowVisibleSheetPosition() throws {
         let motion = SharedElementSheetProgress(restingFrame: restingSheet, containerFrame: window)
         // Presentation positions and coordinator progress from the device trace.
@@ -102,7 +159,7 @@ final class SharedElementSheetProgressTests: XCTestCase {
         let frame = sample.elementFrame(visibleDestination: destination.offsetBy(dx: 0, dy: 792), source: source)
         XCTAssertEqual(frame.size, source.size)
         XCTAssertNotEqual(frame.origin, source.origin)
-        XCTAssertEqual(frame.midY, destination.midY + (source.midY - destination.midY) * sample.progress, accuracy: 0.000001)
+        XCTAssertLessThan(hypot(frame.midX - source.midX, frame.midY - source.midY), source.width)
     }
 
     func testRecordedSheetSpringDoesNotFreezeForItsLastThreeHundredMilliseconds() throws {

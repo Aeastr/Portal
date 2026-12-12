@@ -1,6 +1,15 @@
 #if canImport(UIKit)
 import UIKit
 
+#if DEBUG
+@available(iOS 16.0, *)
+@_spi(PortalExample) @MainActor
+public enum PortalTransitionDiagnostics {
+    public static func start() { PortalDiagnosticsRecorder.beginRecording() }
+    public static func finish() async throws -> URL { try await PortalDiagnosticsRecorder.export() }
+}
+#endif
+
 /// Internal opt-in, bounded recording for development. File encoding happens on export,
 /// rather than on every animation frame. Release builds do not collect events.
 @available(iOS 16.0, *)
@@ -15,7 +24,8 @@ enum PortalDiagnosticsRecorder {
     private static var origin = 0.0
 
     static func beginRecording() {
-        guard !recording else { return }
+        events.removeAll(keepingCapacity: true)
+        next = 0
         recording = true
         origin = CACurrentMediaTime()
         started = Date()
@@ -25,6 +35,7 @@ enum PortalDiagnosticsRecorder {
     static func export() async throws -> URL {
         // Capture value snapshots and UIKit metadata on the main actor. Ordering,
         // JSON encoding, and disk I/O then run without blocking animation.
+        recording = false
         let snapshot = DiagnosticsSnapshot(events: events, next: next, started: started,
                                            system: UIDevice.current.systemVersion,
                                            device: UIDevice.current.model)
@@ -65,7 +76,20 @@ enum PortalDiagnosticsRecorder {
 
     static func endpoint(_ endpoint: (any SharedElementEndpoint)?) -> [String: Any] {
         guard let endpoint else { return [:] }
-        return ["id": identifier(endpoint), "role": String(describing: endpoint.role),
+        var scrolls: [[String: String]] = []
+        var ancestor = endpoint.anchor.superview
+        while let view = ancestor {
+            if let scroll = view as? UIScrollView {
+                scrolls.append(["id": identifier(scroll), "offset": NSCoder.string(for: scroll.contentOffset),
+                                "insets": NSCoder.string(for: scroll.adjustedContentInset)])
+            }
+            ancestor = view.superview
+        }
+        let window = endpoint.anchor.window
+        return ["windowBounds": NSCoder.string(for: window?.bounds ?? .null),
+                "scene": identifier(window?.windowScene), "scrolls": scrolls,
+                "safeArea": NSCoder.string(for: window?.safeAreaInsets ?? .zero),
+                "id": identifier(endpoint), "role": String(describing: endpoint.role),
                 "lastFrame": NSCoder.string(for: endpoint.lastFrame),
                 "anchor": view(endpoint.anchor), "hostHidden": endpoint.hostedView.isHidden,
                 "hidesWhilePresented": endpoint.hidesWhilePresented]
@@ -100,7 +124,7 @@ private struct DiagnosticsSnapshot: @unchecked Sendable {
     func write() throws -> URL {
         let ordered = next == 0 ? events : Array(events[next...] + events[..<next])
         let report: [String: Any] = [
-            "schema": 1, "implementation": "retained-shared-animation-12",
+            "schema": 1, "implementation": "window-relative-geometry-13",
             "started": ISO8601DateFormatter().string(from: started),
             "system": system, "device": device, "events": ordered
         ]

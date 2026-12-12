@@ -1,6 +1,6 @@
 # Portal Examples
 
-In Xcode 27.1 or later, open [PortalExample.xcodeproj](PortalExample.xcodeproj), choose the **PortalExample**
+In Xcode 27.1 or later, open [PortalExample.xcworkspace](PortalExample.xcworkspace), choose the **PortalExample**
 scheme, and select an iPhone running iOS 16 or later.
 
 ## Wheels
@@ -82,6 +82,21 @@ stay opaque throughout.
 All examples live in this app's `Screens` folder. The app links to the local
 Portal package at the repository root.
 
+## Fade
+
+Tap the sun to open the moon, then tap the moon or drag down to return.
+Each disc keeps its artwork during movement. Compare **Always** with **Never**
+to see the overlay fade away or disappear immediately at the end. Choose one
+direction or change the two colours. The arriving disc stays fully opaque.
+The initial settings match Portal’s defaults.
+
+## Toolbar profile
+
+In the **Profile** tab, tap the 40-point toolbar avatar to expand it into a sheet
+with an 80% detent. Tap the dimmed background, tap the large avatar, or drag down
+to dismiss. Reverse a partial drag to check cancellation. A quick flick should
+let the avatar spring back to its toolbar position without a jump.
+
 ## Headers
 
 The **Headers** tab appears on iOS/iPadOS 18+. Compare title-only, image-only, and combined
@@ -99,7 +114,7 @@ previous scroll position, and switching tabs while a header is partially collaps
 ## Command-line device build
 
 ```sh
-xcodebuild -project Examples/PortalExample/PortalExample.xcodeproj \
+xcodebuild -workspace Examples/PortalExample/PortalExample.xcworkspace \
   -scheme PortalExample -configuration Debug \
   -destination 'generic/platform=iOS' build \
   CODE_SIGNING_ALLOWED=NO

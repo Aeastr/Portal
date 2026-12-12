@@ -43,6 +43,7 @@ final class SharedElementRegistry {
     private var endpoints: [SharedElementKey: [EndpointReference]] = [:]
     private var pairs: [SharedElementKey: Pair] = [:]
     private var flights: [SharedElementKey: SharedElementFlight] = [:]
+    private var fading: [SharedElementKey: SharedElementFlight] = [:]
     private var transitions: [ObjectIdentifier: SharedElementTransition] = [:]
     private let completedTransitions = NSHashTable<AnyObject>.weakObjects()
     private var scheduled = false
@@ -128,6 +129,19 @@ final class SharedElementRegistry {
             // Two permanently visible markers are not a request to animate between them.
             guard coordinator != nil || destination.transaction.animation != nil else { continue }
             appearingDestinations.remove(ObjectIdentifier(destination))
+            let cached = source.lastFrame
+            let measured = coordinator.flatMap {
+                SharedElementFlight.restingFrame(of: source, in: window, coordinator: $0, pageKey: .from)
+            }
+            if let measured {
+                source.lastFrame = measured
+            } else if coordinator == nil, source.anchor.window === window {
+                let live = source.anchor.convert(source.anchor.bounds, to: window)
+                if PresentationGeometry.isUsable(live) { source.lastFrame = live }
+            }
+            PortalDiagnosticsRecorder.record("sourceMatch", [
+                "cached": NSCoder.string(for: cached), "measured": NSCoder.string(for: measured ?? .null),
+                "source": PortalDiagnosticsRecorder.endpoint(source)])
             pairs[key] = Pair(source: EndpointReference(source), destination: EndpointReference(destination),
                               sourceFrame: source.lastFrame)
             sourceVisibilityChanged(source)
@@ -155,8 +169,7 @@ final class SharedElementRegistry {
             flight.continueReturning(source: source, transition: capture(coordinator))
             return
         }
-        // Preserve the resting source geometry captured before UIKit translated or
-        // scaled its page. The current source may be halfway through a pop or sheet dismissal.
+        // Keep the original frame as a fallback until the returning page is laid out.
         start(source: source, destination: endpoint, sourceFrame: pair.sourceFrame,
               returning: true, coordinator: coordinator)
     }
@@ -197,7 +210,15 @@ final class SharedElementRegistry {
         let key = destination.key
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: sourceFrame, returning: returning)
+        flight.resolveSource = { [weak self] in self?.currentSource(for: key) }
+        fading.removeValue(forKey: key)?.removeCanvas()
         flights[key] = flight
+        flight.onFade = { [weak self] flight in
+            self?.fading[key] = flight
+            flight.onFadeFinished = { [weak self, weak flight] in
+                if self?.fading[key] === flight { self?.fading[key] = nil }
+            }
+        }
         flight.completion = { [weak self, weak flight] cancelled in
             guard let self, let flight, self.flights[key] === flight else { return }
             self.flights[key] = nil

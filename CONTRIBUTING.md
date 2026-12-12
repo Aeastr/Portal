@@ -58,7 +58,7 @@ If you have an idea for a new feature or enhancement:
    cd Portal
    ```
 2. Switch to the intended target (`version/8` for the next major release, or
-   `main` for a current-release fix), then create a working branch:
+   `main` for a compatible feature or fix), then create a working branch:
    ```bash
    git switch version/8
    git switch -c feat/my-new-feature
@@ -105,7 +105,7 @@ automatic corrections, run `swiftlint lint --fix --config .swiftlint.yml` and re
 
 ## Running Tests
 
-Open `Examples/PortalExample/PortalExample.xcodeproj`, select the **PortalExample**
+Open `Examples/PortalExample/PortalExample.xcworkspace`, select the **PortalExample**
 scheme and run Product → Test on an iPhone running iOS 17+ to exercise the UIKit and core tests in
 `Tests/PortalTests`. The example app hosts the tests on the device.
 On a Mac, `swift test` runs the platform-independent tests for placement,
@@ -127,13 +127,13 @@ clients use the package. [DocC catalog](Sources/Portal/Documentation.docc/Portal
 
 ### Branch Strategy
 
-`main` contains released code and current-release fixes. Use short-lived
+`main` contains released code and compatible updates. Use short-lived
 `feat/<description>`, `fix/<description>`, `docs/<description>`, or
 `chore/<description>` branches. Branch names use lowercase words separated by
 hyphens. Open a pull request to the branch from which the work started.
 
 Use a temporary `version/<major>` branch when several changes must be tested
-together for a major release. For the next release, create `version/8` from
+together for a major release. For example, create `version/8` from
 `main`, base its feature and fix branches on `version/8`, and merge their PRs
 there. Keep unfinished work in a draft PR. Once the release is ready, open a
 PR from `version/8` to `main`, validate the merged revision, and tag it
@@ -141,8 +141,8 @@ PR from `version/8` to `main`, validate the merged revision, and tag it
 only when that release cycle begins. There is no permanent `dev` branch in
 this flow.
 
-For a fix to the current stable release, branch from `main` and PR back to
-`main`. Port applicable fixes into the active `version/<major>` branch so the
+For minor and patch releases, branch from `main` and open a PR back to
+`main`. Port applicable changes into the active `version/<major>` branch so the
 next release keeps them. Include the checks run, results, and compatibility
 impact in each PR. `main` requires PRs; force pushes and branch deletion are
 blocked. The current rules require zero approving reviews.
@@ -162,14 +162,32 @@ package in a consuming app:
 The workflow marks snapshots as prereleases and comments on the merged PR with
 the tag and usage instructions.
 
+### Choosing a Release Version
+
+Portal uses `MAJOR.MINOR.PATCH`. Compare all changes since the last stable
+tag with what apps using that release can build and do. Choose the largest
+bump required by any change and reset the numbers to its right to zero.
+
+| Bump | When to use it | Example from `7.0.0` |
+| --- | --- | --- |
+| Major | Existing apps must change code or build settings to keep working, or a documented behavior becomes incompatible. | `8.0.0` removes a public modifier or raises the minimum supported iOS version. |
+| Minor | Apps gain a new capability while existing usage remains compatible. | `7.1.0` adds `.sharedElementFade(_:)` so apps can choose which endpoints fade. |
+| Patch | A fix restores expected behavior without adding a capability or requiring migration. | `7.0.1` fixes a cover landing in the wrong place after scrolling. |
+
+A release containing both the fade modifier and the scrolling fix is `7.1.0`.
+A subsequent fix to that release would be `7.1.1`. Changes confined to docs,
+tests, examples or CI can wait for the next package release.
+
 ### Official Releases
 
-1. Prepare a `version/<major>` release PR targeting `main`. Check the package tests, example app,
-   supported deployment targets, README and migration guide.
-2. Merge once validation and review are complete.
-3. Draft a GitHub release for the merged revision. Use a semantic version such as
-   `7.0.0` and a short descriptive title. Include features, breaking changes and
-   upgrade instructions in the notes. [Releases](https://github.com/Aeastr/Portal/releases)
+1. Open a PR to `main` from the working branch or the active `version/<major>`
+   branch. Include the proposed version and explain the compatibility impact.
+2. Check the package tests, example app, supported deployment targets, README
+   and migration guide. Merge once validation and review are complete.
+3. Validate the merged revision and tag it with the selected version. Draft a
+   [GitHub release](https://github.com/Aeastr/Portal/releases) for that tag.
+   Give it a short descriptive title and list features, fixes, breaking changes
+   and any upgrade steps.
 
 ### Standard Pull Requests
 

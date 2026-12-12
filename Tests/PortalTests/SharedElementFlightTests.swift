@@ -72,6 +72,32 @@ final class SharedElementFlightTests: XCTestCase {
         XCTAssertFalse(destination.hostedView.isHidden)
     }
 
+    func testReturnTracksNestedScrollingWithoutFollowingPageTranslation() {
+        let (window, source, destination) = endpoints()
+        let outer = UIScrollView(frame: window.bounds)
+        let inner = UIScrollView(frame: window.bounds)
+        window.addSubview(outer)
+        outer.addSubview(inner)
+        inner.addSubview(source.view)
+        outer.contentOffset.y = 20
+        let resting = source.lastFrame.offsetBy(dx: 0, dy: -20)
+        let coordinator = Coordinator()
+        let flight = SharedElementFlight(window: window, source: source, destination: destination,
+                                         sourceFrame: resting, returning: true)
+        flight.start(coordinator: coordinator)
+        outer.transform = CGAffineTransform(translationX: -80, y: 0)
+        for fraction in [0.5, 0.75, 1.0] {
+            outer.contentOffset.y = 20 + 40 * fraction
+            inner.contentOffset.x = 16 * fraction
+            coordinator.percentComplete = fraction
+            flight.sample()
+            let target = resting.offsetBy(dx: -16 * fraction, dy: -40 * fraction)
+            XCTAssertEqual(flight.renderedFrame, PresentationGeometry.interpolate(
+                from: destination.lastFrame, to: target, progress: fraction))
+        }
+        coordinator.complete(cancelled: false)
+    }
+
     func testInteractiveReturnKeepsRestingTargetWhenSourceCrossesScreenEdge() {
         let (window, source, destination) = endpoints()
         let restingSource = source.lastFrame
@@ -207,7 +233,7 @@ final class SharedElementFlightTests: XCTestCase {
         flight.completion = { completions.append($0) }
         flight.start(coordinator: push)
         let layer = try XCTUnwrap(window.subviews.compactMap { $0 as? PresentationLayer }.first)
-        let canvas = try XCTUnwrap(layer.subviews.first)
+        let canvas = try XCTUnwrap(layer.subviews.first { $0.bounds.size == window.bounds.size })
         let interruptedFrame = flight.renderedFrame
         let interruptedProgress = flight.renderedProgress
 
@@ -222,7 +248,7 @@ final class SharedElementFlightTests: XCTestCase {
         let transition = SharedElementTransition(coordinator: pop)
         transition.start()
         XCTAssertTrue(flight.continueReturning(source: source, transition: transition))
-        XCTAssertTrue(layer.subviews.first === canvas)
+        XCTAssertTrue(canvas.superview === layer)
         XCTAssertEqual(flight.renderedFrame, interruptedFrame)
         XCTAssertEqual(flight.renderedProgress, interruptedProgress)
         XCTAssertTrue(flight.returning)

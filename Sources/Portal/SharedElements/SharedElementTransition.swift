@@ -128,7 +128,7 @@ final class SharedElementTransition {
         let pageProgress = pageMotion?.sample(isInteractive: coordinator.isInteractive,
                                               percentComplete: Double(coordinator.percentComplete))
         if pageProgress != nil { followsPage = true }
-        sheetSample = tracksSheetDismissal ? sheetMotion?.sample() : nil
+        sheetSample = tracksSheetDismissal ? sheetMotion?.sample(interactive: coordinator.isInteractive, cancelled: coordinator.isCancelled) : nil
         if sheetSample != nil { followsSheet = true }
         if motion == nil, !followsPage, !followsSheet {
             motion = findMotion()
@@ -161,7 +161,9 @@ final class SharedElementTransition {
             playhead.sample(sheet: sheetSample?.progress, layer: nil, probe: nil, interactive: nil)
         } else {
             playhead.sample(layer: motionProgress, probe: probeHasRun ? probeProgress : nil,
-                            interactive: coordinator.isInteractive ? Double(coordinator.percentComplete) : nil)
+                            interactive: coordinator.isInteractive ? Double(coordinator.percentComplete) : nil,
+                            openingSheet: !tracksSheetDismissal && !coordinator.initiallyInteractive &&
+                                [.pageSheet, .formSheet].contains(coordinator.presentationStyle))
         }
         let now = CACurrentMediaTime()
         if now - lastDiagnosticSample > 0.001 {
@@ -392,10 +394,15 @@ final class SharedElementTransition {
         weak var window: UIWindow?
         let progress: SharedElementSheetProgress
 
-        @MainActor func sample() -> SharedElementSheetProgress.Sample? {
+        var release = SharedElementSheetProgress.Release()
+
+        @MainActor mutating func sample(interactive: Bool, cancelled: Bool) -> SharedElementSheetProgress.Sample? {
             guard let view, let window, view.window === window,
                   let visible = view.layer.presentation(), let canvas = window.layer.presentation() else { return nil }
-            return progress.sample(visibleFrame: visible.convert(visible.bounds, to: canvas))
+            guard let sample = progress.sample(visibleFrame: visible.convert(visible.bounds, to: canvas)) else { return nil }
+            if cancelled { return sample }
+            let modelY = view.convert(view.bounds, to: window).minY
+            return release.adjust(sample, interactive: interactive, modelDisplacement: modelY - progress.restingFrame.minY)
         }
     }
 

@@ -26,13 +26,52 @@ Apply each marker after the frame and styling that belong to that endpoint. Keep
 identifiers unique for each role within a namespace and window. Ambiguous pairs
 are left in their normal locations rather than choosing an arbitrary endpoint.
 
-The markers own local hosting controllers. A per-window coordinator observes their
-appearance and the enclosing UIKit transition coordinator. During movement, the
-endpoints are hidden and one temporary SwiftUI representation draws in the
-presentation layer. Its content changes from the source's configuration to the
-destination's configuration. The final endpoint becomes visible when the transition
-finishes; cancellation restores the original endpoint. Multiple matched pairs can
-participate in the same navigation transaction.
+## Content layer and presentation layer
+
+The **content layer** is the app's normal view hierarchy. Both the **source**
+and the **destination** live here. These names stay the same on the return trip.
+Each endpoint keeps its layout, scroll position, and clipping.
+
+The **presentation layer** is Portal's temporary overlay in the same window.
+During movement, Portal hides the inline views and draws one moving representation
+in the overlay. Portal converts endpoint bounds into the overlay's coordinate
+space, so the app does not need absolute positioning. Multiple elements can
+share the same navigation transition.
+
+The **handoff** happens when movement ends. By default, once the views align,
+Portal reveals the arriving inline view at full opacity and fades the overlay
+out over 100 milliseconds. For example, when album art returns partly behind a
+toolbar, the toolbar gradually covers that part of the artwork. There is no
+fade during the trip. If the endpoint is missing or the frames disagree by a
+point or more, Portal removes the overlay immediately to avoid a double image.
+A new flight for the same element removes any remaining overlay.
+
+Apply the modifier to a common ancestor of the markers, or after each marker
+for independent settings. The endpoint that becomes visible supplies the setting.
+
+```swift
+.sharedElementFade(.onSource)
+```
+
+Use `.always` for both endpoints, `.onSource` for the original view,
+`.onDestination` for the detail view, or `.never` for an immediate handoff.
+A cancelled dismissal lands on the destination. The default is `.always`.
+Only the overlay changes opacity during the handoff.
+
+## From a toolbar item to a sheet
+
+The **Profile** tab in the example app matches a toolbar avatar to an image
+inside a sheet with `.presentationDetents([.fraction(0.8)])`. See
+`Screens/ToolbarProfileExample.swift` for the source and destination markers.
+
+When opening, Portal follows UIKit's transition timing so changes to the sheet's
+insets do not leave the element short of its destination. After a drag, Portal
+measures the remaining travel to UIKit's dismissal position, which can lie
+beyond the window edge. The element follows the spring through overshoot
+and returns to the inline frame before the overlay fades. A cancelled drag
+returns to the sheet.
+
+## Source visibility
 
 The source stays hidden while its destination is presented by default, preserving
 its inline space. This avoids a duplicate appearing behind a sheet on a wider
@@ -51,8 +90,8 @@ Use the same view structure at both endpoints to interpolate internal layout,
 corner radius, font size, and other animatable values. A custom view can conform to
 `Animatable` for its own values, as the example app's album cover does for its
 corner radius. Different view
-structures use a geometry transition with a handoff at the endpoint. There is no
-crossfade between partially transparent copies.
+structures use a geometry transition with a handoff at the endpoint. By default,
+only the overlay fades.
 
 The markers are available on iOS 16 and later. Navigation and sheet movement samples
 UIKit's presentation-layer motion, including spring easing and interactive reversal.

@@ -56,7 +56,12 @@ final class LiftSourceView<Content: View>: UIView {
         var owner: UIViewController?
         while let current = responder {
             if let candidate = current as? UIViewController {
-                owner = candidate
+                // A navigation bar can lead straight to its navigation controller.
+                // Its children are the navigation stack. Keep the inline controller
+                // owned by this view so tab reselection cannot pop to the picker.
+                if !(candidate is UINavigationController) {
+                    owner = candidate
+                }
                 break
             }
             responder = current.next

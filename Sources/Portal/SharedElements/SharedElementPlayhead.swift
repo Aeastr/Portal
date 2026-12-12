@@ -31,7 +31,8 @@ struct SharedElementPlayhead {
         layerRange = startsAtTransitionOrigin ? .full : (settlingRange ?? .full)
     }
 
-    mutating func sample(page: Double? = nil, sheet: Double? = nil, layer: Double?, probe: Double?, interactive: Double?) {
+    mutating func sample(page: Double? = nil, sheet: Double? = nil, layer: Double?, probe: Double?, interactive: Double?,
+                         openingSheet: Bool = false) {
         if let page, page.isFinite {
             // Reaching 1 is not completion: UIKit's spring can overshoot and
             // settle back. Appearance limits are applied separately by the flight.
@@ -40,6 +41,11 @@ struct SharedElementPlayhead {
         } else if let sheet, sheet.isFinite {
             value = sheet
             source = .sheet
+        } else if openingSheet, let probe, probe.isFinite {
+            // A floating sheet can change its inset after the layer animation
+            // is captured. Its original position range then ends short of 1.
+            value = probe
+            source = .probe
         } else if let layer, layer.isFinite {
             value = layerRange.value(at: layer)
             source = .layer

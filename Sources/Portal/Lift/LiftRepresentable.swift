@@ -268,8 +268,21 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         }
         guard PresentationGeometry.isUsable(frame), force || frame != targetFrame else { return }
         targetFrame = frame
-        // Only a new target starts an animation. Sampled content sizes never enter
-        // this path during a flight. Real window/source/obstruction changes may retarget.
+        // Keep the original center animation and its completion clock running.
+        // Scroll movement belongs to the inline coordinate space, even mid-spring.
+        if !desiredPresentation, lifetime.phase == .returning {
+            UIView.performWithoutAnimation {
+                let host = hosting.view!
+                host.bounds.size = frame.size
+                host.transform = CGAffineTransform(translationX: frame.midX - host.center.x,
+                                                   y: frame.midY - host.center.y)
+            }
+            return
+        }
+        animateHost(to: frame)
+    }
+
+    private func animateHost(to frame: CGRect) {
         let generation = lifetime.setPresented(desiredPresentation)
         lastDiagnosticFrame = 0
         recordDiagnostics("liftAnimationStart", ["generation": generation,
@@ -290,6 +303,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             hosting.view.bounds.size = frame.size
         }
         let changes = { [self] in
+            hosting.view.transform = .identity
             hosting.view.center = CGPoint(x: frame.midX, y: frame.midY)
             // Content deriving its geometry from the source must see the final
             // model position when laying out, including unanimated presentations.
