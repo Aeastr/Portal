@@ -45,7 +45,9 @@ final class SharedElementRegistry {
     private var flights: [SharedElementKey: SharedElementFlight] = [:]
     private var fading: [SharedElementKey: SharedElementFlight] = [:]
     private var transitions: [ObjectIdentifier: SharedElementTransition] = [:]
-    private let completedTransitions = NSHashTable<AnyObject>.weakObjects()
+    // UIKit may still expose a finished coordinator. Compare its address
+    // without asking it for a hash or equality.
+    private let completedTransitions = NSHashTable<AnyObject>(options: [.weakMemory, .objectPointerPersonality])
     private var scheduled = false
     private var isMatching = false
     private var appearingDestinations: Set<ObjectIdentifier> = []
@@ -130,8 +132,9 @@ final class SharedElementRegistry {
             guard coordinator != nil || destination.transaction.animation != nil else { continue }
             appearingDestinations.remove(ObjectIdentifier(destination))
             let cached = source.lastFrame
-            let measured = coordinator.flatMap {
-                SharedElementFlight.restingFrame(of: source, in: window, coordinator: $0, pageKey: .from)
+            let transition = coordinator.map(capture)
+            let measured = transition.flatMap {
+                SharedElementFlight.restingFrame(of: source, in: window, transition: $0, pageKey: .from)
             }
             if let measured {
                 source.lastFrame = measured
@@ -146,7 +149,7 @@ final class SharedElementRegistry {
                               sourceFrame: source.lastFrame)
             sourceVisibilityChanged(source)
             start(source: source, destination: destination, sourceFrame: source.lastFrame,
-                  returning: false, coordinator: coordinator)
+                  returning: false, transition: transition)
         }
     }
 
@@ -154,24 +157,27 @@ final class SharedElementRegistry {
         let nativeCoordinator = coordinator(for: endpoint)
         PortalDiagnosticsRecorder.record("willDisappear", ["endpoint": PortalDiagnosticsRecorder.endpoint(endpoint),
                                                            "coordinator": PortalDiagnosticsRecorder.identifier(nativeCoordinator as AnyObject?)])
-        if let nativeCoordinator { _ = capture(nativeCoordinator) }
-        guard endpoint.role == .destination, let pair = pairs[endpoint.key],
-              pair.destination.value === endpoint else { return }
         guard let coordinator = nativeCoordinator else { return }
+        guard endpoint.role == .destination, let pair = pairs[endpoint.key],
+              pair.destination.value === endpoint else {
+            _ = capture(coordinator)
+            return
+        }
         let source = currentSource(for: endpoint.key) ?? pair.source.value
         // A sheet covering the destination or a push further into the detail screen
         // does not mean the element is returning to its original source.
         let returnsToSource = coordinator.viewController(forKey: .to).map { to in
             source.map { Self.belongs($0.controller, to: to) } ?? false
         } ?? false
+        let transition = capture(coordinator)
         guard returnsToSource || Self.isBeingRemoved(endpoint.controller) else { return }
         if let flight = flights[endpoint.key] {
-            flight.continueReturning(source: source, transition: capture(coordinator))
+            flight.continueReturning(source: source, transition: transition)
             return
         }
         // Keep the original frame as a fallback until the returning page is laid out.
         start(source: source, destination: endpoint, sourceFrame: pair.sourceFrame,
-              returning: true, coordinator: coordinator)
+              returning: true, transition: transition)
     }
 
     func unregister(_ endpoint: any SharedElementEndpoint, returning: Bool) {
@@ -204,7 +210,7 @@ final class SharedElementRegistry {
 
     private func start(source: (any SharedElementEndpoint)?, destination: any SharedElementEndpoint,
                        sourceFrame: CGRect, returning: Bool,
-                       coordinator: (any UIViewControllerTransitionCoordinator)?) {
+                       transition: SharedElementTransition?) {
         guard let window, PresentationGeometry.isUsable(sourceFrame),
               PresentationGeometry.isUsable(destination.lastFrame) else { return }
         let key = destination.key
@@ -225,7 +231,7 @@ final class SharedElementRegistry {
             if flight.returning != cancelled { self.pairs[key] = nil }
             self.scheduleMatching()
         }
-        flight.start(coordinator: coordinator, transition: coordinator.map(capture))
+        flight.start(transition: transition)
     }
 
     private func capture(_ coordinator: any UIViewControllerTransitionCoordinator) -> SharedElementTransition {
@@ -233,11 +239,9 @@ final class SharedElementRegistry {
         if let transition = transitions[id] { return transition }
         let transition = SharedElementTransition(coordinator: coordinator)
         transitions[id] = transition
-        transition.onCompletion { [weak self, weak transition] _ in
-            if let transition { self?.completedTransitions.add(transition.coordinator as AnyObject) }
-            DispatchQueue.main.async { [weak self, weak transition] in
-                if self?.transitions[id] === transition { self?.transitions[id] = nil }
-            }
+        transition.onCompletion { [weak self, weak coordinator] _ in
+            if let coordinator { self?.completedTransitions.add(coordinator as AnyObject) }
+            self?.transitions[id] = nil
         }
         transition.start()
         return transition

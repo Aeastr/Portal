@@ -13,7 +13,7 @@ final class SharedElementFlightTests: XCTestCase {
             let coordinator = Coordinator()
             let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                              sourceFrame: source.lastFrame, returning: returning)
-            flight.start(coordinator: coordinator)
+            flight.start(transition: coordinator.startTransition())
             XCTAssertFalse(coordinator.usedWindowAnimationMethod)
             let layer = window.subviews.compactMap { $0 as? PresentationLayer }.first
             XCTAssertEqual(coordinator.containerView.subviews.count, 1)
@@ -43,7 +43,7 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: false)
         var cancellations: [Bool] = []
         flight.completion = { cancellations.append($0) }
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
         coordinator.runAnimation()
         coordinator.complete(cancelled: true)
         coordinator.complete(cancelled: true)
@@ -61,7 +61,7 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: false)
         var completions = 0
         flight.completion = { _ in completions += 1 }
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
         // UIKit can invoke this completion even though it rejected the animation.
         XCTAssertEqual(completions, 0)
         XCTAssertTrue(source.hostedView.isHidden)
@@ -84,7 +84,7 @@ final class SharedElementFlightTests: XCTestCase {
         let coordinator = Coordinator()
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: resting, returning: true)
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
         outer.transform = CGAffineTransform(translationX: -80, y: 0)
         for fraction in [0.5, 0.75, 1.0] {
             outer.contentOffset.y = 20 + 40 * fraction
@@ -105,7 +105,7 @@ final class SharedElementFlightTests: XCTestCase {
         let coordinator = Coordinator()
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: restingSource, returning: true)
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
 
         // The returning page goes from entirely offscreen to partly visible near
         // mid-gesture. Its animated rect must not become the flight's target.
@@ -130,7 +130,7 @@ final class SharedElementFlightTests: XCTestCase {
             let coordinator = Coordinator()
             let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                              sourceFrame: restingSource, returning: true)
-            flight.start(coordinator: coordinator)
+            flight.start(transition: coordinator.startTransition())
             source.view.transform = CGAffineTransform(scaleX: 0.9, y: 0.9).translatedBy(x: 0, y: 30)
             coordinator.percentComplete = 0.4
             flight.sample()
@@ -156,7 +156,7 @@ final class SharedElementFlightTests: XCTestCase {
                                              sourceFrame: source.lastFrame, returning: true)
             var completions: [Bool] = []
             flight.completion = { completions.append($0) }
-            flight.start(coordinator: coordinator)
+            flight.start(transition: coordinator.startTransition())
             coordinator.percentComplete = 0.4
             flight.sample()
             let releaseFrame = flight.renderedFrame
@@ -183,7 +183,7 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: true)
         var completed = false
         flight.completion = { _ in completed = true }
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
 
         coordinator.percentComplete = 1.05
         flight.sample()
@@ -216,7 +216,7 @@ final class SharedElementFlightTests: XCTestCase {
         coordinator.percentComplete = 0.4
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: source.lastFrame, returning: false)
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
         XCTAssertEqual(flight.renderedFrame,
                        PresentationGeometry.interpolate(from: source.lastFrame, to: destination.lastFrame, progress: 0.4))
         coordinator.complete(cancelled: false)
@@ -231,7 +231,7 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: false)
         var completions: [Bool] = []
         flight.completion = { completions.append($0) }
-        flight.start(coordinator: push)
+        flight.start(transition: push.startTransition())
         let layer = try XCTUnwrap(window.subviews.compactMap { $0 as? PresentationLayer }.first)
         let canvas = try XCTUnwrap(layer.subviews.first { $0.bounds.size == window.bounds.size })
         let interruptedFrame = flight.renderedFrame
@@ -245,8 +245,7 @@ final class SharedElementFlightTests: XCTestCase {
         XCTAssertEqual(flight.renderedFrame, interruptedFrame)
 
         let pop = Coordinator()
-        let transition = SharedElementTransition(coordinator: pop)
-        transition.start()
+        let transition = pop.startTransition()
         XCTAssertTrue(flight.continueReturning(source: source, transition: transition))
         XCTAssertTrue(canvas.superview === layer)
         XCTAssertEqual(flight.renderedFrame, interruptedFrame)
@@ -274,6 +273,33 @@ final class SharedElementFlightTests: XCTestCase {
         XCTAssertNil(canvas.superview)
     }
 
+    func testCaughtPushCanReturnAfterItsCoordinatorIsReleased() {
+        let (window, source, destination) = endpoints()
+        let flight = SharedElementFlight(window: window, source: source, destination: destination,
+                                         sourceFrame: source.lastFrame, returning: false)
+        weak var completedPush: Coordinator?
+        autoreleasepool {
+            let push = Coordinator()
+            completedPush = push
+            push.percentComplete = 0.6
+            flight.start(transition: push.startTransition())
+            push.complete(cancelled: false)
+        }
+        XCTAssertNil(completedPush)
+        XCTAssertTrue(destination.hostedView.isHidden)
+
+        let pop = Coordinator()
+        let transition = pop.startTransition()
+        XCTAssertTrue(flight.continueReturning(source: source, transition: transition))
+        XCTAssertEqual(flight.renderedProgress, 0.6, accuracy: 0.000001)
+        pop.percentComplete = 1
+        flight.sample()
+        XCTAssertEqual(flight.renderedFrame, source.lastFrame)
+        pop.complete(cancelled: false)
+        XCTAssertFalse(source.hostedView.isHidden)
+        XCTAssertFalse(destination.hostedView.isHidden)
+    }
+
     func testPreviousCoordinatorCompletionCannotRemoveRetargetedFlight() {
         let (window, source, destination) = endpoints()
         let push = Coordinator()
@@ -282,10 +308,9 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: false)
         var completions: [Bool] = []
         flight.completion = { completions.append($0) }
-        flight.start(coordinator: push)
+        flight.start(transition: push.startTransition())
         let pop = Coordinator()
-        let transition = SharedElementTransition(coordinator: pop)
-        transition.start()
+        let transition = pop.startTransition()
         XCTAssertTrue(flight.continueReturning(source: source, transition: transition))
         push.complete(cancelled: false)
         XCTAssertTrue(completions.isEmpty)
@@ -306,7 +331,7 @@ final class SharedElementFlightTests: XCTestCase {
                                          sourceFrame: source.lastFrame, returning: false)
         var completions: [Bool] = []
         flight.completion = { completions.append($0) }
-        flight.start(coordinator: push)
+        flight.start(transition: push.startTransition())
         push.complete(cancelled: false)
         flight.finishPendingHandoff()
         flight.finishPendingHandoff()
@@ -323,7 +348,7 @@ final class SharedElementFlightTests: XCTestCase {
             let coordinator = Coordinator()
             let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                              sourceFrame: source.lastFrame, returning: returning)
-            flight.start(coordinator: coordinator)
+            flight.start(transition: coordinator.startTransition())
             XCTAssertEqual(flight.rootUpdateCount, 1)
             // Cover dragging, reversal and the spring moving past its endpoint.
             for value in [0.1, 0.6, 0.3, 0.7, 0.99, 1.04, 1.01, 1] {
@@ -343,7 +368,7 @@ final class SharedElementFlightTests: XCTestCase {
         coordinator.percentComplete = 0.4
         let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                          sourceFrame: source.lastFrame, returning: false)
-        flight.start(coordinator: coordinator)
+        flight.start(transition: coordinator.startTransition())
         destination.view.frame.origin.y += 12
         flight.sample()
         XCTAssertEqual(flight.rootUpdateCount, 2)
@@ -359,12 +384,11 @@ final class SharedElementFlightTests: XCTestCase {
     func testOneNativeSampleUpdatesEverySubscribedFlight() {
         let (window, source, destination) = endpoints()
         let coordinator = Coordinator()
-        let native = SharedElementTransition(coordinator: coordinator)
-        native.start()
+        let native = coordinator.startTransition()
         let flights = (0..<2).map { _ in
             let flight = SharedElementFlight(window: window, source: source, destination: destination,
                                              sourceFrame: source.lastFrame, returning: true)
-            flight.start(coordinator: coordinator, transition: native)
+            flight.start(transition: native)
             return flight
         }
         coordinator.percentComplete = 0.4
@@ -411,7 +435,11 @@ final class SharedElementFlightTests: XCTestCase {
         private var completion: ((any UIViewControllerTransitionCoordinatorContext) -> Void)?
         let containerView = UIView()
         let isAnimated = true
-        let presentationStyle = UIModalPresentationStyle.none
+        private var completed = false
+        var presentationStyle: UIModalPresentationStyle {
+            XCTAssertFalse(completed, "Read presentationStyle after the transition completed")
+            return .none
+        }
         let initiallyInteractive = true
         let isInterruptible = true
         var isInteractive = true
@@ -439,8 +467,18 @@ final class SharedElementFlightTests: XCTestCase {
             return false
         }
 
+        func startTransition() -> SharedElementTransition {
+            let transition = SharedElementTransition(coordinator: self)
+            transition.start()
+            return transition
+        }
+
         func runAnimation() { animation?(self) }
-        func complete(cancelled: Bool) { isCancelled = cancelled; completion?(self) }
+        func complete(cancelled: Bool) {
+            isCancelled = cancelled
+            completed = true
+            completion?(self)
+        }
         func viewController(forKey key: UITransitionContextViewControllerKey) -> UIViewController? {
             key == .from ? fromController : toController
         }

@@ -34,16 +34,16 @@ final class SharedElementFlight {
     // A navigation page rests in its container. A full-window presenter can be
     // scaled behind a sheet, so use the window's unscaled bounds in that case.
     static func restingFrame(of endpoint: any SharedElementEndpoint, in window: UIWindow,
-                             coordinator: any UIViewControllerTransitionCoordinator, pageKey: UITransitionContextViewControllerKey) -> CGRect? {
+                             transition: SharedElementTransition, pageKey: UITransitionContextViewControllerKey) -> CGRect? {
         let anchor = endpoint.anchor
-        guard anchor.window === window,
+        guard anchor.window === window, let coordinator = transition.activeCoordinator,
               let page = coordinator.viewController(forKey: pageKey)?.viewIfLoaded,
               anchor.isDescendant(of: page), page !== anchor else { return nil }
         let local = anchor.convert(anchor.bounds, to: page)
         guard PresentationGeometry.isUsable(local) else { return nil }
         let relative = local.offsetBy(dx: -page.bounds.minX, dy: -page.bounds.minY)
         let container = coordinator.containerView
-        if coordinator.presentationStyle == .none, container.window === window,
+        if transition.presentationStyle == .none, container.window === window,
            container.bounds.size == page.bounds.size {
             return container.convert(relative.offsetBy(dx: container.bounds.minX, dy: container.bounds.minY), to: window)
         }
@@ -52,8 +52,8 @@ final class SharedElementFlight {
     }
 
     private var landingFrame: CGRect {
-        if let source, let coordinator = nativeTransition?.coordinator,
-           let current = Self.restingFrame(of: source, in: window, coordinator: coordinator, pageKey: .to) {
+        if let source, let nativeTransition,
+           let current = Self.restingFrame(of: source, in: window, transition: nativeTransition, pageKey: .to) {
             return current
         }
         return scrollOrigins.reduce(sourceFrame) { frame, origin in
@@ -107,17 +107,17 @@ final class SharedElementFlight {
         source === endpoint || destination === endpoint
     }
 
-    func start(coordinator: (any UIViewControllerTransitionCoordinator)?, transition: SharedElementTransition? = nil) {
+    func start(transition: SharedElementTransition?) {
         guard !finished else { return }
         guard !destination.reduceMotion else { finish(cancelled: false); return }
         if let result = transition?.result { finish(cancelled: result); return }
         PortalDiagnosticsRecorder.record("flightPrepare", [
             "flight": entryID.uuidString, "returning": returning,
-            "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject?),
+            "coordinator": transition?.coordinatorIdentifier ?? "nil",
             "source": PortalDiagnosticsRecorder.endpoint(source), "destination": PortalDiagnosticsRecorder.endpoint(destination)])
         let layer = PresentationLayer.acquire(in: window)
         self.layer = layer
-        nativeTransition = transition ?? coordinator.map { SharedElementTransition(coordinator: $0) }
+        nativeTransition = transition
         if returning { captureScrollOrigins() }
         let first = returning ? destination : (source ?? destination)
         startFrame = returning ? visibleFrame(of: destination, in: layer) : sourceFrame
@@ -147,20 +147,19 @@ final class SharedElementFlight {
         }
         PortalDiagnosticsRecorder.record("flightStart", [
             "flight": entryID.uuidString, "returning": returning,
-            "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject?),
+            "coordinator": transition?.coordinatorIdentifier ?? "nil",
             "startFrame": NSCoder.string(for: startFrame), "endFrame": NSCoder.string(for: endFrame),
             "source": PortalDiagnosticsRecorder.endpoint(source), "destination": PortalDiagnosticsRecorder.endpoint(destination),
             "canvas": PortalDiagnosticsRecorder.view(host.view), "geometryOnly": geometryOnly])
 
-        if let coordinator, let native = nativeTransition {
-            if returning { native.trackSheetDismissal() }
+        if let transition {
+            if returning { transition.trackSheetDismissal() }
             if #available(iOS 17.0, *) {
                 configureAnimations()
-            } else {
+            } else if let coordinator = transition.activeCoordinator {
                 contentAnimation = .easeInOut(duration: coordinator.transitionDuration)
             }
-            observe(native)
-            if transition == nil { native.start() }
+            observe(transition)
             guard !finished else { return }
             // Destination layout can become available after UIKit has started.
             // Join its current frame instead of displaying a zero-progress frame.
@@ -222,8 +221,8 @@ final class SharedElementFlight {
     @discardableResult
     func continueReturning(source: (any SharedElementEndpoint)?, transition: SharedElementTransition) -> Bool {
         guard !finished, !returning, let previous = nativeTransition,
-              previous !== transition, previous.coordinator.presentationStyle == .none,
-              transition.coordinator.presentationStyle == .none, transition.result == nil else { return false }
+              previous !== transition, previous.presentationStyle == .none,
+              transition.presentationStyle == .none, transition.result == nil else { return false }
         pendingHandoff?.cancel()
         pendingHandoff = nil
         frozenEndFrame = lastEndFrame
@@ -238,8 +237,8 @@ final class SharedElementFlight {
         nativeTransition = transition
         PortalDiagnosticsRecorder.record("flightHandoff", [
             "flight": entryID.uuidString,
-            "fromCoordinator": PortalDiagnosticsRecorder.identifier(previous.coordinator as AnyObject),
-            "coordinator": PortalDiagnosticsRecorder.identifier(transition.coordinator as AnyObject),
+            "fromCoordinator": previous.coordinatorIdentifier,
+            "coordinator": transition.coordinatorIdentifier,
             "progress": PortalDiagnosticsRecorder.number(renderedProgress),
             "renderedFrame": NSCoder.string(for: renderedFrame),
             "canvas": PortalDiagnosticsRecorder.view(hosting?.view)])
@@ -255,7 +254,7 @@ final class SharedElementFlight {
         }
         native.onCompletion { [weak self, weak native] cancelled in
             guard let self, let native, self.nativeTransition === native else { return }
-            if !cancelled, !self.returning, native.coordinator.presentationStyle == .none,
+            if !cancelled, !self.returning, native.presentationStyle == .none,
                let value = native.completionProgress, value > 0, value < 0.999 {
                 // UIKit can complete the push one frame before announcing the
                 // interactive pop. Keep the last rendered pose through that gap.
@@ -302,8 +301,8 @@ final class SharedElementFlight {
         guard let layer else { return startFrame }
         // An arriving navigation page can still be translated. Sheets may be
         // inset, so their destination stays in the actual sheet coordinate space.
-        if let coordinator = nativeTransition?.coordinator, coordinator.presentationStyle == .none,
-           let current = Self.restingFrame(of: destination, in: window, coordinator: coordinator, pageKey: .to) {
+        if let nativeTransition, nativeTransition.presentationStyle == .none,
+           let current = Self.restingFrame(of: destination, in: window, transition: nativeTransition, pageKey: .to) {
             return current
         }
         let live = destination.anchor.window === window
