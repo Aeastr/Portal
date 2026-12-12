@@ -73,6 +73,18 @@ final class LiftSourceViewTests: XCTestCase {
         source.dismantle()
     }
 
+    func testToolbarSourceDoesNotJoinNavigationStack() {
+        let page = UIViewController()
+        let navigation = UINavigationController(rootViewController: page)
+        navigation.loadViewIfNeeded()
+        let source = makeSource()
+        navigation.navigationBar.addSubview(source)
+        XCTAssertNil(source.controller.parent)
+        XCTAssertEqual(navigation.viewControllers, [page])
+        XCTAssertTrue(source.controller.view.superview === source)
+        source.dismantle()
+    }
+
     func testMovingTheToolbarSourceTransfersOnlyItsOwnController() {
         let firstPage = UIViewController()
         let secondPage = UIViewController()
