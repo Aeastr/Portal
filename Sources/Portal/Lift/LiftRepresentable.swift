@@ -41,6 +41,8 @@ struct LiftRepresentable<Content: View>: UIViewRepresentable {
 @MainActor
 final class LiftController<Content: View>: HostedContentController<HostedContentRoot<Content>> {
     var onInlineSizeChange: (() -> Void)?
+    private weak var fadingSurface: PresentationLayer?
+    private var fadingEntryID: UUID?
     private let entryID = UUID()
     private(set) lazy var geometry = LiftGeometry(source: anchor)
     private let displayLink = PresentationDisplayLink()
@@ -58,6 +60,8 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
     private var destination: PresentationPlacementPlan?
     private var presentationTransaction = Transaction()
     private var animationID = UUID()
+    private var constrained = false
+    private var motionProgress: CGFloat = 0
     private var targetFrame: CGRect = .null
     private var isUpdatingGeometry = false
     private var measurementProposal = CGSize.zero
@@ -72,6 +76,10 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         environment.liftGeometry = geometry
         hosting.rootView = HostedContentRoot(content: content.content, environment: environment,
                                              transaction: content.transaction)
+        geometry.onProgress = { [weak self] progress in
+            self?.motionProgress = progress
+            self?.positionConstrainedHost()
+        }
         onWindowChange = { [weak self] in self?.windowChanged() }
         onContentSizeChange = { [weak self] in
             guard let self else { return }
@@ -95,6 +103,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
                    dismissal: LiftDismissal, placement: LiftPlacement,
                    avoidance: LiftAvoidanceConfiguration = .init(),
                    transaction: Transaction) {
+        constrained = content.environment.liftConstrainedToWindow == .always
         self.binding = binding
         self.dismissal = dismissal
         self.placement = placement
@@ -168,6 +177,10 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
 
     private func attachToPresentationLayer() {
         guard surface == nil, let window = anchor.window, !anchor.bounds.isEmpty else { return }
+        if let fadingEntryID {
+            fadingSurface?.remove(id: fadingEntryID)
+            self.fadingEntryID = nil
+        }
         recordDiagnostics("liftAttachBegin")
         UIView.performWithoutAnimation {
             hosting.view.layoutIfNeeded()
@@ -271,6 +284,11 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         // Keep the original center animation and its completion clock running.
         // Scroll movement belongs to the inline coordinate space, even mid-spring.
         if !desiredPresentation, lifetime.phase == .returning {
+            if constrained {
+                UIView.performWithoutAnimation { hosting.view.bounds.size = frame.size }
+                positionConstrainedHost()
+                return
+            }
             UIView.performWithoutAnimation {
                 let host = hosting.view!
                 host.bounds.size = frame.size
@@ -280,6 +298,20 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             return
         }
         animateHost(to: frame)
+    }
+
+    private func positionConstrainedHost() {
+        guard constrained, let surface, let destination, let window = presentationWindow,
+              anchor.window === window else { return }
+        let source = anchor.convert(anchor.bounds, to: surface)
+        let progress = hosting.rootView.environment.accessibilityReduceMotion
+            ? (desiredPresentation ? CGFloat(1) : 0) : motionProgress
+        let center = LiftGeometry.transitionCenter(from: source, to: destination.frame,
+                                                   progress: progress, in: surface.bounds)
+        UIView.performWithoutAnimation {
+            hosting.view.transform = .identity
+            hosting.view.center = center
+        }
     }
 
     private func animateHost(to frame: CGRect) {
@@ -294,17 +326,21 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
             let accepted = self.lifetime.complete(generation: generation)
             self.recordDiagnostics("liftAnimationComplete", ["generation": generation, "accepted": accepted])
             guard accepted else { return }
-            if self.lifetime.phase == .inline { self.detach(resetBinding: false) }
+            guard self.lifetime.phase == .inline else { return }
+            self.detach(resetBinding: false)
         }
         // The hosting view is a viewport, not the visible content. SwiftUI owns
         // content-size interpolation. Animating these bounds as well gives its
         // subtree a second resizing coordinate system and mismatched clipping.
         UIView.performWithoutAnimation {
             hosting.view.bounds.size = frame.size
+            positionConstrainedHost()
         }
         let changes = { [self] in
-            hosting.view.transform = .identity
-            hosting.view.center = CGPoint(x: frame.midX, y: frame.midY)
+            if !constrained {
+                hosting.view.transform = .identity
+                hosting.view.center = CGPoint(x: frame.midX, y: frame.midY)
+            }
             // Content deriving its geometry from the source must see the final
             // model position when laying out, including unanimated presentations.
             UIView.performWithoutAnimation { hosting.view.layoutIfNeeded() }
@@ -320,7 +356,71 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         }
     }
 
+    private func returnSnapshot(opacity: Double, fadeID: UUID) -> UIView? {
+        let environment = hosting.rootView.environment
+        guard !desiredPresentation, !environment.accessibilityReduceMotion,
+              presentationTransaction.animation != nil, !presentationTransaction.disablesAnimations,
+              let surface, let window = presentationWindow,
+              surface.window === window, let host = hosting.view, host.superview === surface else { return nil }
+        let frame = host.layer.presentation()?.frame ?? host.frame
+        guard PresentationGeometry.isUsable(frame), frame.intersects(surface.bounds),
+              let snapshot = host.snapshotView(afterScreenUpdates: false) else { return nil }
+        // The constrained host can settle away from a partially offscreen anchor.
+        // Preserve its last visible frame above the toolbar as the surface detaches.
+        snapshot.isUserInteractionEnabled = false
+        snapshot.accessibilityElementsHidden = true
+        snapshot.alpha = CGFloat(opacity)
+        snapshot.frame = frame
+        // Keep the overlay above the toolbar when the live host moves inline.
+        // A separate entry lets a new lift start before this fade finishes.
+        surface.install(.init(view: snapshot, isInteractive: false, dismissal: [],
+                              dismiss: {}), id: fadeID)
+        return snapshot
+    }
+
+    private func fadeInline(_ snapshot: UIView, on surface: PresentationLayer, id: UUID,
+                            duration: TimeInterval, followAnchor: Bool) {
+        // Removing a row can dismantle the source in the middle of a return.
+        // Only track a surviving anchor. Otherwise finish at the last visible frame.
+        let tracking = PresentationDisplayLink()
+        if followAnchor, let window = snapshot.window, anchor.window === window {
+            let origin = geometry.sourceFrame(in: window, presentation: true)?.origin
+                ?? anchor.convert(anchor.bounds, to: window).origin
+            let start = snapshot.frame
+            tracking.start { [weak self, weak snapshot, weak tracking] in
+                guard let self, let snapshot, let window = snapshot.window,
+                      self.anchor.window === window else {
+                    tracking?.stop()
+                    return
+                }
+                guard let current = self.geometry.sourceFrame(in: window, presentation: true)?.origin else { return }
+                snapshot.frame = start.offsetBy(dx: current.x - origin.x, dy: current.y - origin.y)
+            }
+        }
+        fadingSurface = surface
+        fadingEntryID = id
+        // SwiftUI can disable implicit animations during dismantling.
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = snapshot.alpha
+        animation.toValue = 0
+        animation.duration = duration
+        animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock {
+            MainActor.assumeIsolated {
+                tracking.stop()
+                surface.remove(id: id)
+            }
+        }
+        UIView.performWithoutAnimation { snapshot.alpha = 0 }
+        snapshot.layer.add(animation, forKey: "liftFade")
+        CATransaction.commit()
+    }
+
     func detach(resetBinding: Bool) {
+        let fade = hosting.rootView.environment.liftFade
+        let fadeID = UUID()
+        let snapshot = fade.flatMap { returnSnapshot(opacity: $0.opacity, fadeID: fadeID) }
         recordDiagnostics("liftDetach", ["resetBinding": resetBinding])
         displayLink.stop()
         completionClock.layer.removeAllAnimations()
@@ -329,6 +429,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         let oldSurface = surface
         surface = nil
         presentationWindow = nil
+        motionProgress = 0
         targetFrame = .null
         destination = nil
         needsMeasurement = true
@@ -336,6 +437,16 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         returnInline()
         onInlineSizeChange?()
         oldSurface?.remove(id: entryID)
+        if let snapshot, let fade, let oldSurface {
+            if desiredPresentation {
+                oldSurface.remove(id: fadeID)
+            } else {
+                recordDiagnostics("liftFadeStart", ["duration": fade.duration, "opacity": fade.opacity,
+                                                     "frame": NSCoder.string(for: snapshot.frame)])
+                fadeInline(snapshot, on: oldSurface, id: fadeID,
+                           duration: fade.duration, followAnchor: !resetBinding)
+            }
+        }
         if resetBinding, desiredPresentation {
             desiredPresentation = false
             let binding = binding

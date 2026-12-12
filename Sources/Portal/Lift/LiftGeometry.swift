@@ -9,6 +9,32 @@ import UIKit
 @available(iOS 16.0, *)
 @MainActor
 public final class LiftGeometry {
+    var onProgress: ((CGFloat) -> Void)?
+    private var contentProgress: CGFloat?
+
+    /// Supply the visible resize fraction from custom animatable content, including
+    /// both endpoints. Pass nil to resume automatic sampling. This value only
+    /// affects lifts using `.liftConstrainedToWindow(.always)`.
+    public func updateTransitionProgress(_ progress: CGFloat?) {
+        contentProgress = progress
+        if let progress { onProgress?(progress) }
+    }
+
+    func sampleTransitionProgress(_ progress: CGFloat) {
+        // A background can receive the destination during expanded measurement,
+        // before the visible content has rendered its first intermediate size.
+        guard contentProgress == nil else { return }
+        onProgress?(progress)
+    }
+
+    static func transitionCenter(from source: CGRect, to destination: CGRect,
+                                 progress: CGFloat, in bounds: CGRect) -> CGPoint {
+        let frame = PresentationGeometry.interpolate(from: source, to: destination,
+                                                     progress: min(1, max(0, progress)))
+        let fitted = PresentationGeometry.fitting(frame, inside: bounds)
+        return CGPoint(x: fitted.midX, y: fitted.midY)
+    }
+
     private weak var source: UIView?
 
     init(source: UIView) { self.source = source }

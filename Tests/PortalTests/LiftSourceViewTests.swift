@@ -129,6 +129,49 @@ final class LiftSourceViewTests: XCTestCase {
         source.dismantle()
     }
 
+    func testMovingRowKeepsFadeAboveToolbarAfterInlineHandoff() throws {
+        try checkReturnFade(removeSource: false)
+    }
+
+    func testRemovingRowDuringReturnKeepsFadeInWindow() throws {
+        try checkReturnFade(removeSource: true)
+    }
+
+    private func checkReturnFade(removeSource: Bool) throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let source = makeSource()
+        source.frame = CGRect(x: 40, y: 200, width: 48, height: 48)
+        window.addSubview(source)
+        source.layoutIfNeeded()
+        var environment = EnvironmentValues()
+        environment.liftFade = LiftFadeConfiguration(.always, duration: 0.25, opacity: 0.8)
+        let content = HostedContentRoot(content: Text("Date"), environment: environment)
+        for presented in [true, false] {
+            source.controller.configure(content: content, isPresented: presented, binding: .constant(presented),
+                                        dismissal: .outsideInteraction, placement: .centered,
+                                        transaction: Transaction(animation: presented ? nil : .linear(duration: 1)))
+        }
+        XCTAssertEqual(source.controller.lifetime.phase, .returning)
+        let surface = try XCTUnwrap(source.controller.hosting.view.superview as? PresentationLayer)
+        if removeSource {
+            source.removeFromSuperview()
+            UIView.performWithoutAnimation { source.dismantle() }
+        } else {
+            source.frame.origin.y = 12
+            source.controller.anchor.setNeedsLayout()
+            source.controller.anchor.layoutIfNeeded()
+            UIView.performWithoutAnimation { source.controller.detach(resetBinding: false) }
+            XCTAssertTrue(source.controller.hosting.view.superview === source.controller.anchor)
+        }
+        XCTAssertTrue(surface.window === window)
+        let snapshot = try XCTUnwrap(surface.subviews.first { $0.layer.animation(forKey: "liftFade") != nil })
+        let fade = try XCTUnwrap(snapshot.layer.animation(forKey: "liftFade") as? CABasicAnimation)
+        XCTAssertEqual(fade.duration, 0.25)
+        XCTAssertEqual((fade.fromValue as? NSNumber)?.doubleValue, 0.8)
+        XCTAssertFalse(snapshot.isUserInteractionEnabled)
+        XCTAssertTrue(snapshot.accessibilityElementsHidden)
+    }
+
     private func makeSource() -> LiftSourceView<Text> {
         LiftSourceView(controller: LiftController(content:
             HostedContentRoot(content: Text("Date"), environment: EnvironmentValues())))
