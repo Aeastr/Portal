@@ -9,6 +9,29 @@ final class CollapsingHeaderLayoutTests: XCTestCase {
         title: CGRect(x: 120, y: 60, width: 180, height: 22),
         accessory: CGRect(x: 87, y: 58.5, width: 25, height: 25))
 
+    func testNavigationSubtitleSharesSpaceWithTheTitleAndAccessory() {
+        let title = CGSize(width: 70, height: 20)
+        let subtitle = CGSize(width: 110, height: 15)
+        let slot = CGSize(width: 150, height: 44)
+        let image = CGSize(width: 64, height: 64)
+        let side = CollapsingHeaderLayout.Compact(title: title, subtitle: subtitle, accessory: image,
+                                                  horizontal: true, height: slot.height, imageLimit: 25)
+        XCTAssertEqual(side.preferredWidth, 143)
+        for rtl in [true, false] {
+            let frames = side.frames(in: slot, title: title, rightToLeft: rtl)
+            XCTAssertEqual(abs(frames.title.midX - frames.accessory.midX), 75.5)
+            XCTAssertEqual(frames.title.maxY + subtitle.height, slot.height - frames.title.minY)
+        }
+        let stack = CollapsingHeaderLayout.Compact(title: title, subtitle: subtitle, accessory: image,
+                                                   horizontal: false, height: slot.height, imageLimit: 25)
+        XCTAssertEqual(stack.titleSpace(in: slot).height, title.height)
+        XCTAssertEqual(stack.accessory.height, 7)
+        let small = CollapsingHeaderLayout.Compact(title: title, subtitle: subtitle, accessory: .zero,
+                                                   horizontal: true, height: 32, imageLimit: 25)
+        XCTAssertEqual(small.subtitle, .zero)
+        XCTAssertEqual(small.preferredWidth, title.width)
+    }
+
     func testTitleOnlyWaitsForInlineImageToClearToolbar() {
         let plan = makePlan(movesAccessory: false)
         XCTAssertEqual(plan.start, expanded.accessory.maxY - 88)
