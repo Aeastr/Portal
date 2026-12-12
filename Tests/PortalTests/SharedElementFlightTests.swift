@@ -233,7 +233,7 @@ final class SharedElementFlightTests: XCTestCase {
         flight.completion = { completions.append($0) }
         flight.start(coordinator: push)
         let layer = try XCTUnwrap(window.subviews.compactMap { $0 as? PresentationLayer }.first)
-        let canvas = try XCTUnwrap(layer.subviews.first)
+        let canvas = try XCTUnwrap(layer.subviews.first { $0.bounds.size == window.bounds.size })
         let interruptedFrame = flight.renderedFrame
         let interruptedProgress = flight.renderedProgress
 
@@ -248,7 +248,7 @@ final class SharedElementFlightTests: XCTestCase {
         let transition = SharedElementTransition(coordinator: pop)
         transition.start()
         XCTAssertTrue(flight.continueReturning(source: source, transition: transition))
-        XCTAssertTrue(layer.subviews.first === canvas)
+        XCTAssertTrue(canvas.superview === layer)
         XCTAssertEqual(flight.renderedFrame, interruptedFrame)
         XCTAssertEqual(flight.renderedProgress, interruptedProgress)
         XCTAssertTrue(flight.returning)
