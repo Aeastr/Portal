@@ -10,6 +10,52 @@ struct CollapsingHeaderLayout {
         var accessory: CGRect
     }
 
+    /// The navigation bar first asks for a preferred size, then fits the slot
+    /// between its buttons. Keep the title and subtitle centered as a unit.
+    struct Compact {
+        let horizontal: Bool
+        let accessory: CGSize
+        let subtitle: CGSize
+        let gap: CGFloat
+        let preferredWidth: CGFloat
+
+        init(title: CGSize, subtitle: CGSize, accessory: CGSize, horizontal: Bool, height: CGFloat, imageLimit: CGFloat) {
+            self.horizontal = horizontal
+            let hasImage = accessory.width > 0 && accessory.height > 0
+            let both = hasImage && title.height > 0
+            gap = both ? (horizontal ? 8 : 2) : 0
+            // Keep the title legible at large text sizes and leave room for a stacked accessory.
+            let reserved = both && !horizontal ? gap + 1 : 0
+            self.subtitle = title.height + subtitle.height + reserved <= height ? subtitle : .zero
+            let remaining = height - title.height - self.subtitle.height - gap
+            let limit = both && !horizontal ? max(1, remaining) : min(height, imageLimit)
+            let scale = hasImage ? limit / max(accessory.width, accessory.height) : 0
+            self.accessory = CGSize(width: accessory.width * scale, height: accessory.height * scale)
+            let textWidth = max(title.width, self.subtitle.width)
+            preferredWidth = horizontal ? textWidth + self.accessory.width + gap : max(textWidth, self.accessory.width)
+        }
+
+        func titleSpace(in slot: CGSize) -> CGSize {
+            CGSize(width: max(1, slot.width - (horizontal ? accessory.width + gap : 0)),
+                   height: max(1, slot.height - subtitle.height - (horizontal ? 0 : accessory.height + gap)))
+        }
+
+        func frames(in slot: CGSize, title: CGSize, rightToLeft: Bool) -> Frames {
+            let blockWidth = max(title.width, min(titleSpace(in: slot).width, subtitle.width))
+            let blockHeight = title.height + subtitle.height
+            let direction: CGFloat = rightToLeft ? -1 : 1
+            let center = CGPoint(x: slot.width / 2, y: slot.height / 2)
+            let titleX = center.x + (horizontal ? direction * (accessory.width + gap) / 2 : 0)
+            let titleY = center.y + (horizontal ? 0 : (accessory.height + gap) / 2)
+            let imageX = center.x - (horizontal ? direction * (blockWidth + gap) / 2 : 0)
+            let imageY = center.y - (horizontal ? 0 : (blockHeight + gap) / 2)
+            return Frames(title: CGRect(x: titleX - title.width / 2, y: titleY - blockHeight / 2,
+                                        width: title.width, height: title.height),
+                          accessory: CGRect(x: imageX - accessory.width / 2, y: imageY - accessory.height / 2,
+                                            width: accessory.width, height: accessory.height))
+        }
+    }
+
     let expanded: Frames
     let compact: Frames
     let movesTitle: Bool

@@ -9,17 +9,51 @@ import UIKit
 /// The accessory retains its SwiftUI state as it moves between presentation surfaces.
 @available(iOS 18.0, *)
 public struct CollapsingHeader<Accessory: View>: View {
-    private let configuration: CollapsingHeaderConfiguration
+    private(set) var configuration: CollapsingHeaderConfiguration
     private let accessory: Accessory
 
-    public init(_ title: String, subtitle: String? = nil,
+    public init(_ title: String, subtitle: String? = nil, navigationSubtitle: String? = nil,
                 compact: CollapsingHeaderCompact = .title,
                 layout: CollapsingHeaderAccessoryLayout = .vertical,
                 snapping: CollapsingHeaderSnapping = .none,
                 @ViewBuilder accessory: () -> Accessory) {
         configuration = .init(title: title, subtitle: subtitle, compact: compact,
-                              layout: layout, snapping: snapping, hasAccessory: Accessory.self != EmptyView.self)
+                              layout: layout, snapping: snapping, hasAccessory: Accessory.self != EmptyView.self,
+                              navigationSubtitle: navigationSubtitle)
         self.accessory = accessory()
+    }
+
+    /// Use the supplied fonts for the expanded and navigation titles. A factor of
+    /// one preserves the compact point size when space between buttons is tight.
+    public func titleFonts(expanded: UIFont, compact: UIFont, minimumScaleFactor: CGFloat = 0.8) -> Self {
+        var header = self
+        header.configuration.titleFonts = { _ in (expanded, compact) }
+        header.configuration.minimumScaleFactor = minimumScaleFactor
+        return header
+    }
+
+    /// Resolve SwiftUI fonts in the header's environment, including Dynamic Type.
+    @available(iOS 26.0, *)
+    public func titleFonts(expanded: Font, compact: Font, minimumScaleFactor: CGFloat = 0.8) -> Self {
+        var header = self
+        header.configuration.titleFonts = { environment in
+            let context = environment.fontResolutionContext
+            return (expanded.resolve(in: context).ctFont as UIFont, compact.resolve(in: context).ctFont as UIFont)
+        }
+        header.configuration.minimumScaleFactor = minimumScaleFactor
+        return header
+    }
+
+    /// Move one live SwiftUI title between the page and the bar. The original
+    /// string remains the navigation title and the accessible heading.
+    public func titleView<Title: View>(@ViewBuilder _ content: () -> Title) -> Self {
+        var header = self
+        let title = content()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: configuration.title))
+            .accessibilityAddTraits(.isHeader)
+        header.configuration.customTitle = AnyView(title)
+        return header
     }
 
     public var body: some View {
@@ -30,8 +64,9 @@ public struct CollapsingHeader<Accessory: View>: View {
 
 @available(iOS 18.0, *)
 public extension CollapsingHeader where Accessory == EmptyView {
-    init(_ title: String, subtitle: String? = nil, snapping: CollapsingHeaderSnapping = .none) {
-        self.init(title, subtitle: subtitle, snapping: snapping) { EmptyView() }
+    init(_ title: String, subtitle: String? = nil, navigationSubtitle: String? = nil,
+         snapping: CollapsingHeaderSnapping = .none) {
+        self.init(title, subtitle: subtitle, navigationSubtitle: navigationSubtitle, snapping: snapping) { EmptyView() }
     }
 }
 
@@ -58,13 +93,17 @@ public enum CollapsingHeaderSnapping: Hashable, Sendable {
 }
 
 @available(iOS 18.0, *)
-struct CollapsingHeaderConfiguration: Equatable {
+struct CollapsingHeaderConfiguration {
     var title: String
     var subtitle: String?
     var compact: CollapsingHeaderCompact
     var layout: CollapsingHeaderAccessoryLayout
     var snapping: CollapsingHeaderSnapping
     var hasAccessory: Bool
+    var navigationSubtitle: String?
+    var titleFonts: (@MainActor (EnvironmentValues) -> (expanded: UIFont, compact: UIFont))?
+    var minimumScaleFactor: CGFloat = 0.8
+    var customTitle: AnyView?
     var movesTitle: Bool { compact != .accessory || !hasAccessory }
     var movesAccessory: Bool { compact != .title && hasAccessory }
 }
@@ -99,11 +138,16 @@ private struct CollapsingHeaderRepresentable<Accessory: View>: UIViewRepresentab
 @available(iOS 18.0, *)
 @MainActor
 final class CollapsingHeaderSourceView<Accessory: View>: UIView {
-    let controller: CollapsingHeaderController<Accessory>
+    private(set) var controller: CollapsingHeaderController<Accessory>
+    private var dismantled = false
 
     init(controller: CollapsingHeaderController<Accessory>) {
         self.controller = controller
         super.init(frame: .zero)
+        installSource()
+    }
+
+    private func installSource() {
         controller.loadViewIfNeeded()
         addSubview(controller.view)
         controller.onSizeChange = { [weak self] in
@@ -119,17 +163,29 @@ final class CollapsingHeaderSourceView<Accessory: View>: UIView {
     override func didMoveToWindow() { super.didMoveToWindow(); attach() }
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard !dismantled else { return }
         attach()
         controller.view.frame = bounds
         controller.view.layoutIfNeeded()
     }
 
     private func attach() {
+        guard !dismantled else { return }
         var responder = superview as UIResponder?
         var owner: UIViewController?
         while let current = responder {
             if let candidate = current as? UIViewController { owner = candidate; break }
             responder = current.next
+        }
+        if controller.owner == nil, let owner, let screen = PresentationNavigation.screen(containing: owner),
+           let scrollView = CollapsingHeaderScrollObserver.containing(self),
+           let existing = CollapsingHeaderController<Accessory>.resume(on: screen, in: scrollView) {
+            let incoming = controller
+            incoming.detach()
+            removeSource()
+            controller = existing
+            controller.configure(configuration: incoming.configuration, content: incoming.accessory.rootView)
+            installSource()
         }
         if controller.parent !== owner {
             if controller.parent != nil {
@@ -145,7 +201,13 @@ final class CollapsingHeaderSourceView<Accessory: View>: UIView {
     }
 
     func dismantle() {
-        controller.detach()
+        guard !dismantled else { return }
+        dismantled = true
+        controller.relinquishSource()
+        removeSource()
+    }
+
+    private func removeSource() {
         controller.onSizeChange = nil
         if controller.parent != nil { controller.willMove(toParent: nil) }
         controller.view.removeFromSuperview()
