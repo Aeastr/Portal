@@ -138,14 +138,30 @@ together for a major release. For example, create `version/8` from
 there. Keep unfinished work in a draft PR. Once the release is ready, open a
 PR from `version/8` to `main`, validate the merged revision, and tag it
 `8.0.0`. Retire `version/8` after the release. Create the next version branch
-only when that release cycle begins. There is no permanent `dev` branch in
-this flow.
+only when that release cycle begins.
 
 For minor and patch releases, branch from `main` and open a PR back to
 `main`. Port applicable changes into the active `version/<major>` branch so the
 next release keeps them. Include the checks run, results, and compatibility
 impact in each PR. `main` requires PRs; force pushes and branch deletion are
 blocked. The current rules require zero approving reviews.
+
+### Testing with dev
+
+Point a test app at [`dev`](README.md#installation) to try changes from
+multiple branches together. Keep opening PRs against `main` or the relevant
+version branch. Release from `main`.
+
+[Sync dev](https://github.com/Aeastr/Portal/actions/workflows/sync-dev.yml)
+merges `main` first, then the remaining branches in this repository. It runs
+on pushes outside `dev` and checks twice an hour for pushes to older branches
+that lack the workflow. You can also run it manually from Actions.
+
+The workflow pushes once all merges succeed. If a merge conflicts, `dev`
+stays at its previous revision. Check the failed run for the branch and files,
+resolve the conflict on a local copy of `dev`, push it and rerun the workflow.
+Deleting a branch leaves its merged changes in `dev`. Revert them explicitly
+if you want to remove them.
 
 ### Development Snapshots
 
