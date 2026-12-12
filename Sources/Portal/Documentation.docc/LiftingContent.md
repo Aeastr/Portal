@@ -32,6 +32,15 @@ content's frame and scale are independent of the surrounding layout. The same
 hosting controller and SwiftUI subtree remain alive through opening and returning.
 Keep stateful controls at the same structural position when changing their appearance.
 
+After an animated return, a snapshot fades out above any overlapping toolbars
+from full opacity to transparent over 0.1 seconds. The live control responds
+immediately. To start at 80% opacity and fade over a quarter of a second, apply
+`.liftFade(duration: 0.25, opacity: 0.8)` to `Lift`. Both parameters are optional.
+A lower starting opacity reveals more of the toolbar immediately.
+
+Use `.liftFade(.never)` to skip the fade. Reduce Motion or a zero duration or
+opacity also skips it.
+
 Use `.animation(_:value:)`, `withAnimation`, or a transaction. A nil animation or
 disabled animations updates placement immediately. Reduce Motion also avoids movement.
 Portal does not supply a separate animation modifier.
@@ -46,6 +55,19 @@ Modifiers inside the content closure travel with the content. Modifiers outside
 content on updates. A lift closes if its source is removed or moves to another window.
 
 ## Placement and dismissal
+
+Apply `.liftConstrainedToWindow(.always)` to a `Lift` that expands near an edge.
+Portal uses the hosted SwiftUI animation to interpolate the frame between the
+live source and the expanded destination, fitting each step inside the window.
+Resize the content around its center with the same animation. Portal centers
+oversized content on any axis where it cannot fit. Use
+`.liftConstrainedToWindow(.never)` to restore the default transition.
+
+For a UIKit view that draws its own intermediate sizes, call
+`context.environment.liftGeometry?.updateTransitionProgress(progress)` in
+`updateUIView` with the same fraction used for drawing, from 0 inline to 1
+expanded. Supply every update, including the inline state before opening.
+Pass `nil` to resume automatic sampling.
 
 The default placement aligns the source and expanded centers. `.liftPlacement(.source(anchor:
 .topLeading))` preserves the top-leading point; `.liftPlacement(.centered)` centers
