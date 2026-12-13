@@ -102,6 +102,26 @@ final class LiftSourceViewTests: XCTestCase {
         source.dismantle()
     }
 
+    func testNewPlacementRemeasuresAnOpeningLift() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let source = makeSource()
+        source.frame = CGRect(x: 148, y: 64, width: 104, height: 48)
+        window.addSubview(source)
+        source.layoutIfNeeded()
+        let controller = source.controller
+        let environment = EnvironmentValues()
+        controller.configure(content: HostedContentRoot(content: Text("Date"), environment: environment),
+                             isPresented: true, binding: .constant(true), dismissal: .outsideInteraction,
+                             placement: .source(), transaction: Transaction(animation: .linear(duration: 1)))
+        let stripWidth = controller.hosting.view.bounds.width
+        let month = HostedContentRoot(content: Text("September 2026"), environment: environment)
+        controller.configure(content: month, isPresented: true, binding: .constant(true),
+                             dismissal: .outsideTap, placement: .source(anchor: .top), transaction: Transaction())
+        XCTAssertGreaterThan(controller.hosting.view.bounds.width, stripWidth)
+        XCTAssertEqual(controller.hosting.view.frame.minY, source.frame.minY, accuracy: 0.5)
+        source.dismantle()
+    }
+
     func testMovingSourceKeepsOriginalReturnCompletion() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let scroll = UIScrollView(frame: window.bounds)
