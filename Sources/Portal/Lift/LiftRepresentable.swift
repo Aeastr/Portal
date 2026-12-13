@@ -56,7 +56,6 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
     private var desiredPresentation = false
     private var dismissal: LiftDismissal = .outsideInteraction
     private var placement: LiftPlacement = .source()
-    private var avoidance = LiftAvoidanceConfiguration()
     private var destination: PresentationPlacementPlan?
     private var presentationTransaction = Transaction()
     private var animationID = UUID()
@@ -107,7 +106,7 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         self.binding = binding
         self.dismissal = dismissal
         self.placement = placement
-        self.avoidance = avoidance
+        geometry.avoidance = avoidance
         let changed = desiredPresentation != isPresented
         if changed || isTransitioning {
             recordDiagnostics("liftConfigure", ["requestedPresentation": isPresented, "changed": changed,
@@ -233,12 +232,11 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
         guard PresentationGeometry.isUsable(source) else { return }
         let frame: CGRect
         if desiredPresentation {
+            let avoidance = geometry.avoidance
             let tabBars = avoidance.areas.contains(.tabBar)
                 ? LiftTabBarGeometry.frames(in: surface, window: window) : []
-            let initialLayout = LiftAvoidanceResolver.resolve(avoidance, in: surface, window: window,
-                                                              source: source, contentSize: destination?.contentSize ?? source.size, tabBars: tabBars)
-            let limits = initialLayout.bounds
-            guard PresentationGeometry.isUsable(limits) else { return }
+            let limits = LiftAvoidanceResolver.measurement(avoidance, in: surface, window: window, source: source).bounds
+            guard !limits.isEmpty, PresentationGeometry.isUsable(limits) else { return }
             let measure = force || destination == nil || measurementProposal != limits.size ||
                 (needsMeasurement && !isTransitioning)
             let size: CGSize

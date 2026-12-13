@@ -36,6 +36,7 @@ public final class LiftGeometry {
     }
 
     private weak var source: UIView?
+    var avoidance = LiftAvoidanceConfiguration()
 
     init(source: UIView) { self.source = source }
 
@@ -44,6 +45,20 @@ public final class LiftGeometry {
     /// UIKit integrations may inspect its coordinate space and ancestors. Portal
     /// owns this view; do not reparent it or change its layout or appearance.
     public var sourceView: UIView? { source }
+
+    /// The bounds proposed to expanded content, converted to the given view.
+    ///
+    /// Available before presentation and while lifted. Includes configured edge
+    /// insets, display divisions and safe-area limits. Local obstacles such as
+    /// tab bars affect placement within these bounds. Returns nil when the
+    /// views are detached, in different windows or have no usable area.
+    public func availableBounds(in view: UIView) -> CGRect? {
+        guard let window = source?.window, view.window === window,
+              let frame = sourceFrame(in: window), PresentationGeometry.isUsable(frame) else { return nil }
+        let limits = LiftAvoidanceResolver.measurement(avoidance, in: window, window: window, source: frame)
+        guard !limits.bounds.isEmpty, PresentationGeometry.isUsable(limits.bounds) else { return nil }
+        return window.convert(limits.bounds, to: view)
+    }
 
     /// The inline bounds converted into a view's coordinate space.
     /// Returns nil when either view is detached or belongs to a different window.

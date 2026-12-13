@@ -150,6 +150,12 @@ from newly updated layout bounds. Custom drawing should use the same animation
 progress for both its size and its internal positions. The result is nil for detached views
 or views in different windows. Queries do not trigger SwiftUI updates when the source moves.
 
+Call `availableBounds(in: view)` before or during a lift to measure the space
+in the source pane. Compare it with `sourceFrame(in: view)` to choose which
+way a gesture should expand. The bounds include the lift's edge insets and
+any requested safe-area limits. Portal fits the measured view around individual
+obstacles such as the keyboard and tab bars when it places the lift.
+
 `sourceView` provides read-only access to the package-owned inline anchor for UIKit
 coordinate-space and ancestor inspection. Leave its layout and ownership to Portal.
 The content decides how to use this information for its own drawing or gestures;
