@@ -16,6 +16,7 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
         let isInteractive: Bool
         let dismissal: LiftDismissal
         let dismiss: () -> Void
+        var isReturning = false
     }
 
     private var entries: [UUID: Entry] = [:]
@@ -97,19 +98,21 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
             if let hit = entry.view.hitTest(localPoint, with: event) {
                 return hit
             }
-            if entry.dismissal.contains(.blocksBackgroundInteraction), bounds.contains(point) {
+            if !entry.isReturning, entry.dismissal.contains(.blocksBackgroundInteraction), bounds.contains(point) {
                 return self
             }
         }
         return nil
     }
 
-    private var topInteractiveEntry: Entry? {
-        order.reversed().compactMap { entries[$0] }.first { $0.isInteractive }
+    // Returning controls still receive direct touches, but no longer own
+    // outside gestures or the modal accessibility focus.
+    private var topPresentedEntry: Entry? {
+        order.reversed().compactMap { entries[$0] }.first { $0.isInteractive && !$0.isReturning }
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard let entry = topInteractiveEntry else { return false }
+        guard let entry = topPresentedEntry else { return false }
         let enabled = gestureRecognizer === outsideTap
             ? entry.dismissal.contains(.outsideTap)
             : entry.dismissal.contains(.outsideScroll)
@@ -134,17 +137,17 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func outsideInteraction(_ gesture: UIGestureRecognizer) {
-        if gesture.state == .began || gesture === outsideTap { topInteractiveEntry?.dismiss() }
+        if gesture.state == .began || gesture === outsideTap { topPresentedEntry?.dismiss() }
     }
 
     override func accessibilityPerformEscape() -> Bool {
-        guard let entry = topInteractiveEntry else { return false }
+        guard let entry = topPresentedEntry else { return false }
         entry.dismiss()
         return true
     }
 
     private func updateAccessibility() {
-        accessibilityViewIsModal = topInteractiveEntry != nil
+        accessibilityViewIsModal = topPresentedEntry != nil
     }
 }
 

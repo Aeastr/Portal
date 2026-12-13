@@ -122,6 +122,48 @@ final class LiftSourceViewTests: XCTestCase {
         source.dismantle()
     }
 
+    func testReturningLiftAcceptsTouchesAndCanReopenBeforeCompletion() throws {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let source = makeSource()
+        source.frame = CGRect(x: 24, y: 48, width: 48, height: 48)
+        window.addSubview(source)
+        source.layoutIfNeeded()
+        defer { source.dismantle() }
+
+        let controller = source.controller
+        var environment = EnvironmentValues()
+        environment.liftConstrainedToWindow = .always
+        let content = HostedContentRoot(content: Text("Date"), environment: environment)
+        func present(_ value: Bool) {
+            controller.configure(content: content, isPresented: value, binding: .constant(value),
+                                 dismissal: [.outsideTap, .blocksBackgroundInteraction], placement: .centered,
+                                 transaction: Transaction(animation: value ? nil : .linear(duration: 1)))
+        }
+        present(true)
+        let host = controller.hosting.view!
+        let surface = try XCTUnwrap(host.superview as? PresentationLayer)
+        controller.geometry.updateTransitionProgress(1)
+        present(false)
+        let returning = controller.lifetime.generation
+        controller.geometry.updateTransitionProgress(0.5)
+        let button = UIButton(frame: host.bounds)
+        host.addSubview(button)
+        XCTAssertEqual(controller.lifetime.phase, .returning)
+        XCTAssertFalse(host.frame.intersects(source.frame))
+        XCTAssertTrue(surface.hitTest(host.center, with: nil) === button)
+        XCTAssertTrue(source.hitTest(CGPoint(x: 24, y: 24), with: nil) === button)
+        XCTAssertNil(surface.hitTest(CGPoint(x: 300, y: 600), with: nil))
+        XCTAssertFalse(surface.accessibilityViewIsModal)
+        XCTAssertFalse(surface.accessibilityPerformEscape())
+
+        present(true)
+        XCTAssertGreaterThan(controller.lifetime.generation, returning)
+        XCTAssertTrue(controller.hosting.view === host)
+        XCTAssertTrue(host.superview === surface)
+        XCTAssertTrue(surface.accessibilityViewIsModal)
+        XCTAssertTrue(surface.hitTest(CGPoint(x: 300, y: 600), with: nil) === surface)
+    }
+
     func testMovingSourceKeepsOriginalReturnCompletion() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let scroll = UIScrollView(frame: window.bounds)

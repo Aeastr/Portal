@@ -214,8 +214,9 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
     }
 
     private func installEntry() {
-        surface?.install(.init(view: hosting.view, isInteractive: desiredPresentation,
-                               dismissal: dismissal, dismiss: { [weak self] in self?.dismiss() }), id: entryID)
+        surface?.install(.init(view: hosting.view, isInteractive: true, dismissal: dismissal,
+                               dismiss: { [weak self] in self?.dismiss() },
+                               isReturning: !desiredPresentation), id: entryID)
     }
 
     private func dismiss() {

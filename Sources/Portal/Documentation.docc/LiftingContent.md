@@ -32,6 +32,11 @@ content's frame and scale are independent of the surrounding layout. The same
 hosting controller and SwiftUI subtree remain alive through opening and returning.
 Keep stateful controls at the same structural position when changing their appearance.
 
+During an animated return, touches on the moving control or its inline slot reach
+the same live content. The control can set the binding back to `true` to reopen
+before the return finishes. Outside dismissal and background blocking end as
+soon as the return starts.
+
 After an animated return, a snapshot fades out above any overlapping toolbars
 from full opacity to transparent over 0.1 seconds. The live control responds
 immediately. To start at 80% opacity and fade over a quarter of a second, apply

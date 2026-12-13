@@ -5,6 +5,7 @@ import SwiftUI
 ///
 /// The inline layout retains its footprint until the content returns. Use ordinary
 /// `frame`, `scaleEffect`, and `animation(_:value:)` modifiers to describe the change.
+/// The control can receive touches during its return and set the binding back to true.
 /// Modifiers inside `Lift` travel with the content; modifiers outside size its inline slot.
 @available(iOS 16.0, *)
 public struct Lift<Content: View>: View {
