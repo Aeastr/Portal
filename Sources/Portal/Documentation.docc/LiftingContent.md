@@ -99,8 +99,10 @@ is needed.
 
 Lift resolves that final geometry before starting a presentation and keeps the
 result throughout the flight. Intermediate drawing/layout samples do not choose a
-new destination. Actual changes to the source, window, keyboard or excluded regions
-can retarget the existing presentation; ordinary value changes preserve its animation.
+new destination. Changing `liftPlacement` while opening measures the new content
+and retargets the lift with the new transaction. Changes to the source, window,
+keyboard or excluded regions also update placement. Ordinary value changes
+preserve the animation.
 
 Placement chooses the nearest position that fits the visible content and avoids
 the excluded regions, keeping it on its source's side of a display division.

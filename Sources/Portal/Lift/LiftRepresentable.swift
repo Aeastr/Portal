@@ -96,9 +96,11 @@ final class LiftController<Content: View>: HostedContentController<HostedContent
                    transaction: Transaction) {
         self.binding = binding
         self.dismissal = dismissal
+        // A new placement can also change the content's final size, such as
+        // pulling an opening toolbar strip out into a larger panel.
+        let changed = desiredPresentation != isPresented || (isPresented && self.placement != placement)
         self.placement = placement
         geometry.avoidance = avoidance
-        let changed = desiredPresentation != isPresented
         if changed || isTransitioning {
             recordDiagnostics("liftConfigure", ["requestedPresentation": isPresented, "changed": changed,
                                                 "hasAnimation": transaction.animation != nil, "disablesAnimations": transaction.disablesAnimations])
