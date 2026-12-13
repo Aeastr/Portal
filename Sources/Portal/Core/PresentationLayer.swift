@@ -97,6 +97,9 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
             if let hit = entry.view.hitTest(localPoint, with: event) {
                 return hit
             }
+            if entry.dismissal.contains(.blocksBackgroundInteraction), bounds.contains(point) {
+                return self
+            }
         }
         return nil
     }
@@ -111,7 +114,11 @@ final class PresentationLayer: UIView, UIGestureRecognizerDelegate {
             ? entry.dismissal.contains(.outsideTap)
             : entry.dismissal.contains(.outsideScroll)
         guard enabled else { return false }
-        return hitTest(touch.location(in: self), with: nil) == nil
+        // A lift can move away from the opening finger before the window's
+        // recognizer sees it. Keep the original inside touch with its control.
+        if touch.view?.isDescendant(of: entry.view) == true { return false }
+        let hit = hitTest(touch.location(in: self), with: nil)
+        return hit == nil || hit === self
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

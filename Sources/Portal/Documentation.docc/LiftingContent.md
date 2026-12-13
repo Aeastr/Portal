@@ -136,6 +136,9 @@ consumed; scrolling continues in the underlying interface. Choose `.outsideTap`,
 `.outsideScroll`, or `.disabled` to control these behaviors. Accessibility Escape
 closes an active lift. Programmatic dismissal sets the binding to false.
 
+Use `.liftDismissal([.outsideTap, .blocksBackgroundInteraction])` to close
+on a tap while keeping drags outside the lift from scrolling the underlying view.
+
 The standard environment `dismiss` remains owned by the enclosing SwiftUI
 presentation. Set the lift's binding to close just the lift.
 
