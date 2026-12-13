@@ -25,6 +25,16 @@ final class LiftSourceView<Content: View>: UIView {
 
     override var intrinsicContentSize: CGSize { controller.sizeThatFits(.unspecified) }
 
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard hit === self, controller.lifetime.phase == .returning,
+              let window, controller.hosting.view.window === window else { return hit }
+        // The host already has its inline bounds, but its center may still
+        // be moving. Test the empty slot as if the control were back in it.
+        let local = controller.anchor.convert(point, from: self)
+        return controller.hosting.view.hitTest(local, with: event) ?? hit
+    }
+
     override func didMoveToSuperview() {
         super.didMoveToSuperview()
         updateContainment()
