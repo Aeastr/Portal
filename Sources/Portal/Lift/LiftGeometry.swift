@@ -53,7 +53,7 @@ public final class LiftGeometry {
     /// tab bars affect placement within these bounds. Returns nil when the
     /// views are detached, in different windows or have no usable area.
     public func availableBounds(in view: UIView) -> CGRect? {
-        guard let window = source?.window, view.window === window,
+        guard let window = source?.window, view === window || view.window === window,
               let frame = sourceFrame(in: window), PresentationGeometry.isUsable(frame) else { return nil }
         let limits = LiftAvoidanceResolver.measurement(avoidance, in: window, window: window, source: frame)
         guard !limits.bounds.isEmpty, PresentationGeometry.isUsable(limits.bounds) else { return nil }
@@ -67,7 +67,8 @@ public final class LiftGeometry {
     /// UIKit animation. Its coordinates match the destination's presentation state,
     /// which can differ from bounds just updated during layout.
     public func sourceFrame(in view: UIView, presentation: Bool = false) -> CGRect? {
-        guard let source, let window = source.window, view.window === window else { return nil }
+        // A UIWindow is its own coordinate space even when its window property is nil.
+        guard let source, let window = source.window, view === window || view.window === window else { return nil }
         if presentation, let sourceLayer = source.layer.presentation(), let destinationLayer = view.layer.presentation() {
             return sourceLayer.convert(sourceLayer.bounds, to: destinationLayer)
         }

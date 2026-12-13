@@ -15,6 +15,9 @@ final class LiftGeometryTests: XCTestCase {
         parent.addSubview(source)
         window.addSubview(destination)
         let geometry = LiftGeometry(source: source)
+        let windowFrame = CGRect(x: 60, y: 90, width: 100, height: 50)
+        XCTAssertEqual(geometry.sourceFrame(in: window), windowFrame)
+        XCTAssertEqual(geometry.sourceFrame(in: window, presentation: true), windowFrame)
         XCTAssertEqual(geometry.sourceFrame(in: destination), CGRect(x: 50, y: 75, width: 100, height: 50))
         XCTAssertEqual(geometry.sourceFrame(in: destination, presentation: true),
                        CGRect(x: 50, y: 75, width: 100, height: 50))
