@@ -34,6 +34,9 @@ public struct LiftDismissal: OptionSet, Sendable {
     public static let outsideTap = Self(rawValue: 1 << 0)
     /// Closes the lift while allowing the underlying scroll gesture to continue.
     public static let outsideScroll = Self(rawValue: 1 << 1)
+    /// Captures outside touches on the presentation layer. Combine with
+    /// `.outsideTap` to dismiss on tap and keep background scrolling still.
+    public static let blocksBackgroundInteraction = Self(rawValue: 1 << 2)
     public static let outsideInteraction: Self = [.outsideTap, .outsideScroll]
     public static let disabled: Self = []
 }
