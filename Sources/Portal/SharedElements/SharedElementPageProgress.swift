@@ -5,6 +5,8 @@ import CoreGraphics
 struct SharedElementPageProgress {
     let startFrame: CGRect
     private(set) var endFrame: CGRect?
+    /// The first interactive sample, until a later one shows what its model meant.
+    private(set) var unconfirmed: (model: CGRect, percentComplete: Double)?
 
     mutating func sample(modelFrame: CGRect, visibleFrame: CGRect,
                          isInteractive: Bool, percentComplete: Double) -> Double? {
@@ -13,12 +15,13 @@ struct SharedElementPageProgress {
         if endFrame == nil {
             let end: CGRect
             if isInteractive {
-                // During a drag the model follows the interaction controller;
-                // its presentation follows UIKit's smoothing spring. Recover the
-                // full travel once, then measure what is actually onscreen.
+                // During a drag the model can follow the interaction controller
+                // while its presentation follows UIKit's smoothing spring. Recover
+                // the full travel once, then measure what is actually onscreen.
                 guard percentComplete.isFinite, percentComplete > 0.000001 else { return nil }
                 end = PresentationGeometry.interpolate(from: startFrame, to: modelFrame,
                                                        progress: 1 / percentComplete)
+                unconfirmed = (modelFrame, percentComplete)
             } else {
                 end = modelFrame
             }
@@ -26,9 +29,25 @@ struct SharedElementPageProgress {
                   PresentationGeometry.progress(from: vector(startFrame), to: vector(end), current: vector(startFrame)) != nil
             else { return nil }
             endFrame = end
+        } else if let first = unconfirmed {
+            // A scrubbed animation (iOS 18's back swipe, or any animator driven by
+            // UIPercentDrivenInteractiveTransition) sets the model to its final
+            // value straight away. If the gesture advances and the model does not,
+            // the model is already the full travel.
+            let expected = distance(startFrame, first.model) * abs(percentComplete / first.percentComplete - 1)
+            if distance(first.model, modelFrame) > 0.5 {
+                unconfirmed = nil
+            } else if !isInteractive || expected > 1 {
+                endFrame = first.model
+                unconfirmed = nil
+            }
         }
         guard let endFrame else { return nil }
         return PresentationGeometry.progress(from: vector(startFrame), to: vector(endFrame), current: vector(visibleFrame))
+    }
+
+    private func distance(_ first: CGRect, _ second: CGRect) -> Double {
+        zip(vector(first), vector(second)).reduce(0) { $0 + ($1.1 - $1.0) * ($1.1 - $1.0) }.squareRoot()
     }
 
     private func vector(_ frame: CGRect) -> [Double] {

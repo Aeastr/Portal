@@ -74,6 +74,65 @@ final class SharedElementPageProgressTests: XCTestCase {
                                    isInteractive: false, percentComplete: 0.4), 0)
     }
 
+    // iOS 18.0 back swipe, 2026-12-26. The model is at its destination throughout.
+    func testDragFollowsPageWhoseModelIsAlreadyAtItsDestination() throws {
+        let start = CGRect(x: 0, y: 0, width: 393, height: 852)
+        let end = start.offsetBy(dx: 393, dy: 0)
+        var page = SharedElementPageProgress(startFrame: start)
+        XCTAssertNil(page.sample(modelFrame: start, visibleFrame: start, isInteractive: true, percentComplete: 0))
+        XCTAssertEqual(page.sample(modelFrame: end, visibleFrame: start, isInteractive: true, percentComplete: 0.13825), 0)
+        for (x, percent) in [(108.66667324304581, 0.2765), (163.00000986456871, 0.41476), (271.66402441263199, 0.69126)] {
+            let progress = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: start.offsetBy(dx: x, dy: 0),
+                                                     isInteractive: true, percentComplete: percent))
+            XCTAssertEqual(progress, percent, accuracy: 0.0001)
+        }
+        let settling = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: start.offsetBy(dx: 390.87800380008878, dy: 0),
+                                                 isInteractive: false, percentComplete: 0.69126))
+        XCTAssertEqual(settling, 390.87800380008878 / 393, accuracy: 0.000001)
+        XCTAssertEqual(page.endFrame, end)
+    }
+
+    func testScrubbedAnimationMayLeaveInAnyDirectionOrScale() throws {
+        let start = frame(x: 0)
+        let ends = [start.offsetBy(dx: 0, dy: 678), start.offsetBy(dx: -466, dy: 0), start.offsetBy(dx: 186.4, dy: 0),
+                    start.insetBy(dx: 466 * 0.3, dy: 678 * 0.3)]
+        for end in ends {
+            var page = SharedElementPageProgress(startFrame: start)
+            for percent in [0.0125, 0.025, 0.3, 0.6, 0.2] {
+                let visible = PresentationGeometry.interpolate(from: start, to: end, progress: percent)
+                let progress = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: visible,
+                                                         isInteractive: true, percentComplete: percent))
+                if percent > 0.0125 { XCTAssertEqual(progress, percent, accuracy: 0.000001) }
+            }
+            // Cancelling returns the model to the start; the travel stays the same.
+            let returning = try XCTUnwrap(page.sample(modelFrame: start,
+                                                      visibleFrame: PresentationGeometry.interpolate(from: start, to: end, progress: 0.1),
+                                                      isInteractive: false, percentComplete: 0.2))
+            XCTAssertEqual(returning, 0.1, accuracy: 0.000001)
+        }
+    }
+
+    func testFlickReleasedAfterOneSampleUsesTheModelsDestination() throws {
+        var page = SharedElementPageProgress(startFrame: frame(x: 0))
+        _ = page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: 0), isInteractive: true, percentComplete: 0.3)
+        let released = try XCTUnwrap(page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: 233),
+                                                 isInteractive: false, percentComplete: 0.3))
+        XCTAssertEqual(released, 0.5, accuracy: 0.000001)
+    }
+
+    // iOS 27 rounds the model to a pixel, so a tiny advance can leave it in place.
+    func testRoundedModelThatFollowsTheFingerKeepsItsRecoveredTravel() throws {
+        let start = CGRect(x: 0, y: 0, width: 402, height: 874)
+        var page = SharedElementPageProgress(startFrame: start)
+        for (model, visible, percent) in [(55.666666666666629, 0.0, 0.1385), (55.666666666666629, 9.0, 0.1390),
+                                          (74.333333333333314, 36.900928685474781, 0.1849), (130, 96.646472464852309, 0.3234)] {
+            let progress = try XCTUnwrap(page.sample(modelFrame: start.offsetBy(dx: model, dy: 0),
+                                                     visibleFrame: start.offsetBy(dx: visible, dy: 0),
+                                                     isInteractive: true, percentComplete: percent))
+            XCTAssertEqual(progress, visible / 402, accuracy: 0.001)
+        }
+    }
+
     func testZeroTravelAndUnattachedPagesDoNotInventMeasurements() {
         var page = SharedElementPageProgress(startFrame: frame(x: 0))
         XCTAssertNil(page.sample(modelFrame: frame(x: 0), visibleFrame: frame(x: 0),
