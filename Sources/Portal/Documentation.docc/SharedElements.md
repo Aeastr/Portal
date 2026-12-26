@@ -1,6 +1,26 @@
 # Shared element transitions
 
-Mark the corresponding elements and let navigation drive the transition.
+Mark corresponding views with the same ID and namespace. On iOS 16+ navigation can drive the transition automatically. On iOS 16+ and macOS 15+ you can supply state or progress.
+
+## Drive a custom transition
+
+Attach one of the following modifiers to a view that stays mounted for both directions. It controls every pair in the namespace, including markers in other hosting hierarchies.
+
+```swift
+.sharedElementTransition(isPresented: expanded, in: elements)
+```
+
+Change `expanded` in `withAnimation` to choose the animation. A plain state change uses a 0.35-second ease-in-out. For direct manipulation, supply progress instead.
+
+```swift
+.sharedElementTransition(progress: fraction, in: elements)
+```
+
+At 0 the source is visible. At 1 the destination is visible. Intermediate values move the live destination host between the measured frames. Keep both endpoints laid out, even during dismissal. Removing a marker cancels the flight. Use one driver per namespace and one pair for each ID. The driver takes precedence over automatic navigation matching. Reduce Motion switches endpoints without traveling.
+
+The default boundary is `.automatic`. It uses a window-local surface for a pair in one window. On macOS it uses a temporary screen-space window for a cross-window pair. Pass `boundary: .window` to disallow crossing windows or `boundary: .screen` on macOS to request screen space explicitly. See <doc:MenuBar> for a complete pair.
+
+## Automatic iOS navigation
 
 ```swift
 @Namespace private var elements
@@ -26,7 +46,7 @@ Apply each marker after the frame and styling that belong to that endpoint. Keep
 identifiers unique for each role within a namespace and window. Ambiguous pairs
 are left in their normal locations rather than choosing an arbitrary endpoint.
 
-## Content layer and presentation layer
+## Content and presentation layers during iOS navigation
 
 The **content layer** is the app's normal view hierarchy. Both the **source**
 and the **destination** live here. These names stay the same on the return trip.

@@ -12,6 +12,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
+  <img src="https://img.shields.io/badge/macOS-15%2B-007AFF?style=flat" alt="Lift and shared elements support macOS 15 or later">
   <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
   <a href="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml/badge.svg" alt="SwiftLint"></a>
 </p>
@@ -34,19 +35,21 @@ and enter `dev` in Xcode, or use this dependency in `Package.swift`:
 Update the package in Xcode or run `swift package update Portal` to pick up
 the latest [development changes](CONTRIBUTING.md#testing-with-dev).
 
-Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK. Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
+Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK.
 
-Apps with older deployment targets can import Portal and guard component use. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
+The package declares iOS 12 and macOS 10.15 as its minimums. Apps targeting earlier versions than a component requires can guard its use with `#available`. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
 
 Upgrading from 6.1? Replace the separate products with `Portal`, then update your transition markers and headers. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Components
 
-| Component | Use | iOS / iPadOS |
-| --- | --- | --- |
-| [Lift](#lift) | Expand live content above its layout. | 16+ |
-| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ |
-| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ |
+| Component | Use | iOS / iPadOS | macOS |
+| --- | --- | --- | --- |
+| [Lift](#lift) | Expand live content above its layout. | 16+ | 15+ |
+| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
+| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
+
+[Mac examples](Experimental/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ## Lift
 
@@ -74,7 +77,7 @@ Lift(isPresented: $expanded) {
   <img src="assets/previews/morph.gif" alt="Portal transitioning album artwork from a grid into an album detail screen" width="600">
 </p>
 
-Give matching views the same ID and namespace; navigation drives the transition.
+Give matching views the same ID and namespace. On iOS, navigation can drive the transition automatically. On either platform, use `.sharedElementTransition(isPresented: expanded, in: elements)` or supply `progress:` for custom presentations.
 
 ```swift
 @Namespace private var elements
@@ -93,6 +96,14 @@ var body: some View {
 ```
 
 [Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+
+### macOS menu bar
+
+https://github.com/user-attachments/assets/d6240e43-b1f1-4802-9fa2-ee01effa3636
+
+Move album artwork from a menu bar item into a panel and back. Mark the artwork in both views with the same ID and namespace, then drive `.sharedElementTransition(progress:in:)` with the panel’s animation or a trackpad gesture.
+
+[Menu bar guide →](Sources/Portal/Documentation.docc/MenuBar.md) · [Now Playing, Assistant, and Focus Timer examples →](Experimental/MenuBar)
 
 ## Collapsing headers
 

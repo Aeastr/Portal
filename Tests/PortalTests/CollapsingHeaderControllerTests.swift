@@ -94,6 +94,93 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         controller.detach()
     }
 
+    func testTitleUsesTheConfiguredFontAtEachEndpoint() async {
+        let scene = Scene()
+        let expanded = UIFont.systemFont(ofSize: 28, weight: .bold)
+        let compact = UIFont.monospacedSystemFont(ofSize: 17, weight: .medium)
+        let configuration = CollapsingHeader("A very long title that cannot fit between toolbar buttons")
+            .titleFonts(expanded: expanded, compact: compact, minimumScaleFactor: 1).configuration
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        await scene.attach()
+        XCTAssertEqual(scene.header.titleLabel.font, expanded)
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        XCTAssertEqual(scene.header.titleLabel.font, compact)
+        XCTAssertNil(scene.header.navigationSubtitleLabel.superview)
+
+        let updated = CollapsingHeader("New Assignment").titleFonts(expanded: expanded, compact: expanded).configuration
+        scene.header.configure(configuration: updated, content: scene.header.accessory.rootView)
+        await scene.attach()
+        XCTAssertEqual(scene.header.titleLabel.text, "New Assignment")
+        XCTAssertEqual(scene.header.titleLabel.font, expanded)
+        scene.header.detach()
+    }
+
+    @available(iOS 26.0, *)
+    func testSwiftUIFontsResolveInTheUpdatedEnvironment() throws {
+        let compact = Font.system(.headline, design: .rounded).weight(.semibold)
+        let configuration = CollapsingHeader("Photos").titleFonts(expanded: .title, compact: compact).configuration
+        let resolve = try XCTUnwrap(configuration.titleFonts)
+        var environment = EnvironmentValues()
+        let original = resolve(environment).compact
+        environment.dynamicTypeSize = .xxxLarge
+        let updated = resolve(environment).compact
+        XCTAssertEqual(updated, compact.resolve(in: environment.fontResolutionContext).ctFont as UIFont)
+        XCTAssertGreaterThan(updated.pointSize, original.pointSize)
+    }
+
+    func testCustomTitleKeepsOneHostAndASeparateNavigationSubtitle() async throws {
+        let scene = Scene()
+        let configuration = CollapsingHeader("Photos", subtitle: "My Collection", navigationSubtitle: "24 photos")
+            .titleView { Text("Photos").foregroundStyle(.blue) }.configuration
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        await scene.attach()
+        let host = try XCTUnwrap(scene.header.customTitle)
+        XCTAssertTrue(host.parent === scene.header)
+        XCTAssertNil(scene.header.titleLabel.superview)
+        XCTAssertNil(scene.header.navigationSubtitleLabel.superview)
+        XCTAssertEqual(scene.header.subtitleLabel.text, "My Collection")
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        let subtitle = scene.header.navigationSubtitleLabel
+        XCTAssertTrue(host.view.superview === scene.header.destination)
+        XCTAssertTrue(subtitle.superview === scene.header.destination)
+        XCTAssertEqual(subtitle.text, "24 photos")
+        XCTAssertEqual(host.view.frame.midX, subtitle.frame.midX, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(host.view.frame.maxY, subtitle.frame.minY + 0.5)
+        XCTAssertEqual(scene.page.navigationItem.title, "Photos")
+        scene.scrollView.contentOffset.y = -scene.scrollView.adjustedContentInset.top
+        await scene.drain()
+        XCTAssertTrue(scene.header.customTitle === host)
+        XCTAssertTrue(host.parent === scene.header)
+        XCTAssertNil(subtitle.superview)
+        scene.header.detach()
+    }
+
+    @available(iOS 26.0, *)
+    func testNavigationSubtitleFallsBackToTheItemWithoutOverwritingIt() async {
+        let scene = Scene()
+        scene.page.navigationItem.subtitle = "All photos"
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        await scene.drain()
+        XCTAssertEqual(scene.header.navigationSubtitleLabel.text, "All photos")
+        scene.page.navigationItem.subtitle = "Recents"
+        await scene.drain()
+        XCTAssertEqual(scene.header.navigationSubtitleLabel.text, "Recents")
+        var configuration = scene.header.configuration
+        configuration.navigationSubtitle = "Selected"
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        await scene.drain()
+        XCTAssertEqual(scene.header.navigationSubtitleLabel.text, "Selected")
+        configuration.compact = .accessory
+        scene.header.configure(configuration: configuration, content: scene.header.accessory.rootView)
+        await scene.drain()
+        XCTAssertNil(scene.header.navigationSubtitleLabel.superview)
+        scene.header.detach()
+        XCTAssertEqual(scene.page.navigationItem.subtitle, "Recents")
+    }
+
     func testCancelledNavigationKeepsHalfCollapsedArrangementAndIgnoresOldCompletion() async throws {
         let scene = Scene()
         await scene.attach()
@@ -161,6 +248,109 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         XCTAssertTrue(host.parent === scene.header)
         XCTAssertTrue(host.view.superview === scene.header.source)
         scene.header.detach()
+    }
+
+    func testSheetReservesTitleSizeDuringPresentation() {
+        let scene = Scene()
+        let presentation = Coordinator(from: UIViewController(), to: scene.navigation)
+        scene.page.currentTransition = presentation
+        scene.header.viewWillAppear(true)
+        let destination = scene.header.destination
+        let size = destination.preferredSize
+        XCTAssertTrue(scene.page.navigationItem.titleView === destination)
+        XCTAssertGreaterThan(size.width, 0)
+        XCTAssertGreaterThan(size.height, 0)
+        XCTAssertTrue(scene.header.titleLabel.superview === scene.header.source)
+        presentation.complete(cancelled: false)
+        XCTAssertEqual(destination.preferredSize, size)
+        scene.header.detach()
+    }
+
+    func testCollapsedSourceCanLeaveTheWindowAndReturn() async {
+        let scene = Scene()
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        scene.header.view.removeFromSuperview()
+        await scene.drain()
+        XCTAssertTrue(scene.header.titleLabel.superview === scene.header.destination)
+        XCTAssertTrue(scene.header.accessory.view.superview === scene.header.destination)
+        scene.scrollView.addSubview(scene.header.view)
+        await scene.attach()
+        scene.scrollView.contentOffset.y = -scene.scrollView.adjustedContentInset.top
+        XCTAssertTrue(scene.header.titleLabel.superview === scene.header.source)
+        scene.header.detach()
+    }
+
+    func testRecreatedSourceReusesTheLiveDestinationAndAccessory() async {
+        let scene = Scene()
+        let first = scene.mount(scene.header)
+        await scene.attach()
+        scene.scrollView.contentOffset.y = 600
+        let destination = scene.header.destination
+        let host = scene.header.accessory
+        first.dismantle()
+        first.removeFromSuperview()
+        await scene.drain()
+        XCTAssertTrue(scene.page.navigationItem.titleView === destination)
+        XCTAssertTrue(scene.header.titleLabel.superview === destination)
+        XCTAssertTrue(host.view.superview === destination)
+
+        var updated = scene.header.configuration
+        updated.title = "Updated"
+        let second = scene.mount(CollapsingHeaderController(configuration: updated, content: host.rootView))
+        await scene.attach()
+        XCTAssertTrue(second.controller === scene.header)
+        XCTAssertTrue(second.controller.accessory === host)
+        XCTAssertTrue(scene.page.navigationItem.titleView === destination)
+        XCTAssertEqual(scene.header.titleLabel.text, "Updated")
+        scene.scrollView.contentOffset.y = -scene.scrollView.adjustedContentInset.top
+        XCTAssertTrue(scene.header.titleLabel.superview === scene.header.source)
+        second.dismantle()
+        XCTAssertTrue(scene.page.navigationItem.titleView === scene.priorTitle)
+        XCTAssertEqual(scene.page.navigationItem.title, "Original")
+    }
+
+    func testMissingSourceCanFinishCollapseAndReleaseAtTheExpandedEdge() async throws {
+        let scene = Scene()
+        let slot = scene.mount(scene.header)
+        await scene.attach()
+        try scene.collapsePartway()
+        let progress = scene.header.progress
+        slot.dismantle()
+        slot.removeFromSuperview()
+        await scene.drain()
+        XCTAssertEqual(scene.header.progress, progress, accuracy: 0.001)
+        scene.scrollView.contentOffset.y = 600
+        XCTAssertTrue(scene.header.titleLabel.superview === scene.header.destination)
+        scene.page.navigationItem.titleView = nil
+        scene.header.scheduleAttachment()
+        await scene.drain()
+        XCTAssertTrue(scene.page.navigationItem.titleView === scene.header.destination)
+        scene.scrollView.contentOffset.y = -scene.scrollView.adjustedContentInset.top
+        await scene.drain()
+        XCTAssertTrue(scene.page.navigationItem.titleView === scene.priorTitle)
+        XCTAssertNil(scene.header.owner)
+        XCTAssertNil(scene.header.scroll.scrollView)
+    }
+
+    func testRemovingScrollViewEndsRetentionWithoutReplacingAnotherTitle() async {
+        for replaced in [false, true] {
+            let scene = Scene()
+            let slot = scene.mount(scene.header)
+            await scene.attach()
+            scene.scrollView.contentOffset.y = 600
+            slot.dismantle()
+            slot.removeFromSuperview()
+            await scene.drain()
+            XCTAssertTrue(scene.header.isAwaitingSource)
+            let replacement = UIView()
+            if replaced { scene.page.navigationItem.titleView = replacement }
+            scene.scrollView.removeFromSuperview()
+            await scene.drain()
+            XCTAssertNil(scene.header.owner)
+            XCTAssertNil(scene.header.scroll.scrollView)
+            XCTAssertTrue(scene.page.navigationItem.titleView === (replaced ? replacement : scene.priorTitle))
+        }
     }
 
     func testDetachingCollapsedHeaderRestoresAccessoryContainment() async {
@@ -355,6 +545,14 @@ final class CollapsingHeaderControllerTests: XCTestCase {
             scrollView.addSubview(header.view)
             header.view.frame = CGRect(origin: CGPoint(x: 0, y: 120), size: header.measure(width: 390))
             header.didMove(toParent: page)
+        }
+
+        func mount(_ controller: CollapsingHeaderController<AnyView>) -> CollapsingHeaderSourceView<AnyView> {
+            let slot = CollapsingHeaderSourceView(controller: controller)
+            slot.frame = CGRect(origin: CGPoint(x: 0, y: 120), size: controller.measure(width: 390))
+            scrollView.addSubview(slot)
+            slot.layoutIfNeeded()
+            return slot
         }
 
         func attach() async {

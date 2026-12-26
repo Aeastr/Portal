@@ -59,7 +59,9 @@ private struct DateWheelRepresentable: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DateWheelView, context: Context) -> CGSize? {
-        ExampleDateWheelGeometry.measuredSize(expanded: isExpanded, vertical: vertical)
+        let size = ExampleDateWheelGeometry.measuredSize(expanded: isExpanded, vertical: vertical)
+        guard isExpanded, let limits = liftGeometry?.availableBounds(in: uiView) else { return size }
+        return CGSize(width: min(size.width, limits.width), height: min(size.height, limits.height))
     }
 }
 
@@ -88,6 +90,7 @@ private final class DateWheelView: UIView, UIScrollViewDelegate, UIGestureRecogn
     private var expanded = false
     private var progress: CGFloat = 0
     private var expandedSelectionOffset: CGFloat = 0
+    private var expandedSize: CGSize?
     private var geometry = ExampleDateWheelGeometry(vertical: false, progress: 0)
     private var configuring = false
     private var needsRecentering = true
@@ -197,15 +200,16 @@ private final class DateWheelView: UIView, UIScrollViewDelegate, UIGestureRecogn
         // layers still describe the preceding rendered sample during this layout.
         // Retain the expanded offset while returning to the toolbar.
         if expanded, let source = liftGeometry?.sourceFrame(in: self) {
+            expandedSize = bounds.size
             expandedSelectionOffset = vertical ? source.midY - bounds.midY : source.midX - bounds.midX
         }
         geometry = ExampleDateWheelGeometry(vertical: vertical, progress: progress,
-                                             selectionOffset: expandedSelectionOffset)
+                                            selectionOffset: expandedSelectionOffset, expandedSize: expandedSize)
         surface.bounds.size = geometry.size
         surface.center = CGPoint(x: bounds.midX, y: bounds.midY)
         surface.transform = CGAffineTransform(scaleX: geometry.scale, y: geometry.scale)
         backdrop.update(capsule: surface.frame,
-                        expandedCapsule: ExampleDateWheelGeometry.measuredSize(expanded: true, vertical: vertical),
+                        expandedCapsule: expandedSize ?? ExampleDateWheelGeometry.measuredSize(expanded: true, vertical: vertical),
                         progress: progress, color: .systemGroupedBackground)
         material.frame = surface.bounds
         material.layer.cornerRadius = min(surface.bounds.width, surface.bounds.height) / 2
