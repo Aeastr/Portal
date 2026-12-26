@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-build="$(cd ../.. && pwd -P)/.build/Experimental/MenuBar"
+build="$(cd ../.. && pwd -P)/.build/Examples/MenuBar"
 app="$build/PortalMenuBar.app"
 mkdir -p "$app/Contents/MacOS"
 cp Info.plist "$app/Contents/Info.plist"
