@@ -111,6 +111,7 @@ final class SharedElementRegistry {
             flights[key] != nil || pair.destination.value.map { isRegistered($0) } == true
         }
         for (key, references) in endpoints where flights[key] == nil && pairs[key] == nil {
+            if ElementDriver.active(for: key) != nil { continue }
             let values = references.compactMap(\.value)
             let allSources = values.filter { $0.role == .source && PresentationGeometry.isUsable($0.lastFrame) }
             let visibleSources = allSources.filter { $0.anchor.window === window }

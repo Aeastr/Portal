@@ -76,46 +76,6 @@ private struct WheelRepresentable: UIViewRepresentable {
     }
 }
 
-/// One geometry describes both the caption/capsule drawing and the measured control.
-@MainActor
-struct ExampleWheelGeometry {
-    let capsuleSize: CGSize
-    let capsuleScale: CGFloat
-    let captionSize: CGSize
-    let captionCenter: CGPoint
-    let captionScale: CGFloat
-    let bounds: CGRect
-    var size: CGSize { CGSize(width: ceil(bounds.width), height: ceil(bounds.height)) }
-
-    init(title: String, vertical: Bool, progress: CGFloat, compact: Bool = false, traits: UITraitCollection = .current) {
-        let metrics = UIFontMetrics(forTextStyle: .subheadline)
-        let resting = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .medium), compatibleWith: traits)
-        let expanded = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), compatibleWith: traits)
-        let text = title as NSString
-        let startWidth = ceil(text.size(withAttributes: [.font: resting]).width)
-        let endWidth = ceil(text.size(withAttributes: [.font: expanded]).width)
-        let height = title.isEmpty ? 0 : ceil(resting.lineHeight)
-        let restingSize = CGSize(width: compact ? 60 : (vertical ? 70 : 140), height: vertical ? 50 : 52)
-        let expandedSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
-        capsuleSize = CGSize(width: restingSize.width + (expandedSize.width - restingSize.width) * progress,
-                             height: restingSize.height + (expandedSize.height - restingSize.height) * progress)
-        capsuleScale = 1 + 0.05 * progress
-        captionSize = CGSize(width: startWidth + (endWidth - startWidth) * progress, height: compact ? height * progress : height)
-        captionScale = 1 + 0.1 * progress
-        let startX = -restingSize.width / 2 + 6 + startWidth / 2
-        let startY = compact ? -restingSize.height / 2 : -restingSize.height / 2 - 6 - height / 2
-        let endY = -expandedSize.height * 1.05 / 2 - 13 - height * 1.1 / 2
-        captionCenter = CGPoint(x: startX * (1 - progress), y: startY + (endY - startY) * progress)
-        let capsule = CGRect(x: -capsuleSize.width * capsuleScale / 2,
-                             y: -capsuleSize.height * capsuleScale / 2,
-                             width: capsuleSize.width * capsuleScale, height: capsuleSize.height * capsuleScale)
-        let caption = CGRect(x: captionCenter.x - captionSize.width * captionScale / 2,
-                             y: captionCenter.y - captionSize.height * captionScale / 2,
-                             width: captionSize.width * captionScale, height: captionSize.height * captionScale)
-        bounds = title.isEmpty ? capsule : capsule.union(caption)
-    }
-}
-
 @available(iOS 16.0, *)
 private final class WheelScrollView: UIScrollView {
     var vertical = false
@@ -431,13 +391,10 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        let expansion = min(1, max(0, progress))
-        let lensWidth = min(bounds.width - 12, widths[index] + 22)
-        let lensHeight = vertical ? 38 * (1 + 0.25 * expansion) : max(1, bounds.height - 10)
-        let aperture = CGRect(x: bounds.midX - lensWidth / 2, y: bounds.midY - lensHeight / 2,
-                              width: lensWidth, height: lensHeight)
+        let aperture = ExampleWheelGeometry.selection(in: bounds, numberWidth: widths[index],
+                                                      vertical: vertical, progress: progress)
         highlight.frame = aperture
-        highlight.layer.cornerRadius = min(lensWidth, lensHeight) / 2
+        highlight.layer.cornerRadius = min(aperture.width, aperture.height) / 2
         strip.frame = bounds
         editor?.frame = aperture.insetBy(dx: 2, dy: 0)
         CATransaction.begin()

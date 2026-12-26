@@ -1,0 +1,40 @@
+name: macOS
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main, 'version/*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Build Portal for macOS
+        run: swift build -c release
+      - name: Run macOS and shared tests
+        run: swift test
+      - name: Build the Mac Lift example
+        run: Experimental/MacLift/run.sh --build
+      - name: Build the menu bar example with a compatible SDK
+        run: |
+          sdk="$(xcrun --sdk macosx --show-sdk-version)"
+          if (( ${sdk%%.*} >= 27 )); then
+            Experimental/MenuBar/run.sh --build
+          else
+            echo "::notice::The glass menu bar demo requires the macOS 27 SDK."
+          fi

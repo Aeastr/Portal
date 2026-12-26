@@ -128,8 +128,7 @@ struct LiftExerciseCard: View {
             Lift(isPresented: expanded) { content }
                 .liftPlacement(.source(anchor: .center))
         }
-        .animation(reduceMotion ? nil : .interpolatingSpring(
-            mass: 1, stiffness: 472.5, damping: expanded.wrappedValue ? 34.5 : 41),
+        .animation(reduceMotion ? nil : ExampleWheelGeometry.spring(opening: expanded.wrappedValue),
                    value: expanded.wrappedValue)
     }
 

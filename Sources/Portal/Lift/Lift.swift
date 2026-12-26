@@ -1,4 +1,4 @@
-#if canImport(UIKit)
+#if canImport(UIKit) || os(macOS)
 import SwiftUI
 
 /// Keeps one live SwiftUI subtree while lifting it above its surrounding interface.
@@ -7,14 +7,24 @@ import SwiftUI
 /// `frame`, `scaleEffect`, and `animation(_:value:)` modifiers to describe the change.
 /// The control can receive touches during its return and set the binding back to true.
 /// Modifiers inside `Lift` travel with the content; modifiers outside size its inline slot.
-@available(iOS 16.0, *)
+@available(iOS 16, macOS 15, *)
 public struct Lift<Content: View>: View {
     @Binding private var isPresented: Bool
     private let content: Content
+    #if os(macOS)
+    private var boundary: LiftBoundary = .window
+
+    public init(isPresented: Binding<Bool>, boundary: LiftBoundary, @ViewBuilder content: () -> Content) {
+        self.init(isPresented: isPresented, content: content)
+        self.boundary = boundary
+    }
+    #else
     @Environment(\.liftDismissal) private var dismissal
     @Environment(\.liftPlacement) private var placement
     @Environment(\.liftAvoidance) private var avoidance
     @Environment(\.liftConstrainedToWindow) private var constrained
+
+    #endif
 
     public init(isPresented: Binding<Bool>, @ViewBuilder content: () -> Content) {
         _isPresented = isPresented
@@ -22,6 +32,9 @@ public struct Lift<Content: View>: View {
     }
 
     public var body: some View {
+        #if os(macOS)
+        LiftRepresentable(isPresented: $isPresented, content: content, boundary: boundary)
+        #else
         let progress: CGFloat = isPresented ? 1 : 0
         return LiftRepresentable(isPresented: $isPresented, content: content.background {
             if constrained == .always {
@@ -30,9 +43,12 @@ public struct Lift<Content: View>: View {
                     .accessibilityHidden(true)
             }
         }, dismissal: dismissal, placement: placement, avoidance: avoidance)
+        #endif
     }
 }
+#endif
 
+#if canImport(UIKit)
 // Sample the same SwiftUI transaction as the resizing content. The hosting
 // viewport switches to its final size before the visible content gets there.
 @available(iOS 16.0, *)
