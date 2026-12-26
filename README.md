@@ -49,7 +49,7 @@ Upgrading from 6.1? Replace the separate products with `Portal`, then update you
 | [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
 | [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
 
-[Mac examples](Experimental/README.md) · [Menu bar guide](Sources/Portal/Documentation.docc/MenuBar.md) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
+[Mac examples](Experimental/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ## Lift
 
@@ -96,6 +96,14 @@ var body: some View {
 ```
 
 [Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+
+### macOS menu bar
+
+<!-- Drop the menu bar video here. -->
+
+Move album artwork from a menu bar item into a panel and back. Mark the artwork in both views with the same ID and namespace, then drive `.sharedElementTransition(progress:in:)` with the panel’s animation or a trackpad gesture.
+
+[Menu bar guide →](Sources/Portal/Documentation.docc/MenuBar.md) · [Now Playing, Assistant, and Focus Timer examples →](Experimental/MenuBar)
 
 ## Collapsing headers
 
