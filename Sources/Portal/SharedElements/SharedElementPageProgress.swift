@@ -8,6 +8,8 @@ struct SharedElementPageProgress {
     /// The first interactive sample, until a later one shows what its model meant.
     private var unconfirmed: (model: CGRect, percentComplete: Double, visibleDistance: Double)?
 
+    init(startFrame: CGRect) { self.startFrame = startFrame }
+
     mutating func sample(modelFrame: CGRect, visibleFrame: CGRect,
                          isInteractive: Bool, percentComplete: Double) -> Double? {
         guard PresentationGeometry.isUsable(startFrame), PresentationGeometry.isUsable(modelFrame),
