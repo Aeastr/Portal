@@ -1,8 +1,8 @@
-# Experimental Lift on macOS
+# Lift on macOS
 
 This demo imports the root Portal product.
 
-This standalone app compares two ways to present one live control. Run `./run.sh` for Wheels or `./run.sh --date` for Date from this folder with Xcode 27.1 or later selected. Use `./run.sh --build` to build `../../.build/Experimental/MacLift/Lift.app` without launching it. The demo targets macOS 15+.
+This standalone app compares two ways to present one live control. Run `./run.sh` for Wheels or `./run.sh --date` for Date from this folder with Xcode 27.1 or later selected. Use `./run.sh --build` to build `../../.build/Examples/MacLift/Lift.app` without launching it. The demo targets macOS 15+.
 
 ## Compare the boundaries
 
@@ -15,11 +15,11 @@ In **Wheels**, drag Target or Result horizontally and kg vertically. Click a nei
 
 ## Implementation
 
-[Lift.swift](../../Sources/Portal/Mac/MacLift.swift) retains one NSHostingController and freezes its inline footprint before updating the expanded content. Both modes use Portal’s PresentationPlacementPlan and PresentationLifetime. Positions and drag deltas go through screen coordinates so the same press can continue after the control changes windows.
+[MacLift.swift](../../Sources/Portal/Mac/MacLift.swift) retains one NSHostingController and freezes its inline footprint before updating the expanded content. Both modes use Portal’s PresentationPlacementPlan and PresentationLifetime. Positions and drag deltas go through screen coordinates so the same press can continue after the control changes windows.
 
 Window mode moves the host into a transparent view in the original window. Screen mode uses a tightly sized borderless NSPanel [attached above the parent window](https://developer.apple.com/documentation/appkit/nswindow/addchildwindow(_:ordered:)). It follows the parent and fits the control within the display’s visible frame. The panel can take keyboard focus for number entry. The original window keeps the background blur. Both modes remove the presentation surface after the return.
 
-[ExampleWheel.swift](ExampleWheel.swift) adapts the [iOS number wheel](../../Examples/PortalExample/Screens/ExampleWheel.swift) and [toolbar date](../../Examples/PortalExample/Screens/ExampleDateWheel.swift) to Mac control sizes. The numeric wheels keep the 42 × 32 point Mac footprint and use thin material. They share [selection geometry, caption layout and spring settings](../../Examples/PortalExample/Screens/ExampleWheelGeometry.swift) with iOS. Only the date uses Liquid Glass on macOS 26 and later.
+[ExampleWheel.swift](ExampleWheel.swift) adapts the [iOS number wheel](../PortalExample/Screens/ExampleWheel.swift) and [toolbar date](../PortalExample/Screens/ExampleDateWheel.swift) to Mac control sizes. The numeric wheels keep the 42 × 32 point Mac footprint and use thin material. They share [selection geometry, caption layout and spring settings](../PortalExample/Screens/ExampleWheelGeometry.swift) with iOS. Only the date uses Liquid Glass on macOS 26 and later.
 
 The example keeps the scrollable list in its own hosting view. A feathered alpha mask reduces that list’s opacity near the capsule and caption, revealing the background underneath. For the date, a low-opacity [visual effect mask](https://developer.apple.com/documentation/appkit/nsvisualeffectview/maskimage) softens the remaining details. Both effects stay behind the picker. Neither needs a sampled background colour. The lift itself can be used without this list treatment.
 
@@ -33,4 +33,4 @@ The wheel reports its final size during measurement, then follows the animated h
 
 Add `--secondary` to run either example check on the first secondary display. Add `--dark` to either example check to exercise dark appearance. The example checks use synthetic mouse events and sample layout and opacity during animation. They also check the rendered date, the transparent numeric ink layer and mask coverage. They require motion enabled. They do not measure the visual strength of system blur.
 
-The demo assumes one active lift. Before package integration, test hardware trackpad momentum, multiple displays and Spaces, VoiceOver, and transfers of an already active text editor between windows. The full iOS modifier set and simulated inertial mouse flicks are outside this experiment.
+The demo assumes one active lift. Manually test hardware trackpad momentum, multiple displays and Spaces, VoiceOver, and transfers of an already active text editor between windows. The full iOS modifier set and simulated inertial mouse flicks are outside this example.
