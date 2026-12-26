@@ -69,6 +69,7 @@ private struct GlyphProbe: NSViewRepresentable {
     // Outside dismissal scales the current layout, including an expanded transcript.
     var returningExpansion: Double?
     var handoff = Handoff()
+    var presentedScreen: NSScreen?
     var anchor = CGRect.zero
     var area = CGRect.zero
     var source: CGPoint { CGPoint(x: anchor.midX, y: anchor.midY) }
@@ -114,7 +115,6 @@ private struct GlyphProbe: NSViewRepresentable {
             frame.isTemplate = true
             return frame
         }
-        item.button?.image = icon
 
         // Expanded interface sessions force a binary highlight. Own activation
         // so partial pulls and reversals never compete with the system capsule.
@@ -132,7 +132,7 @@ private struct GlyphProbe: NSViewRepresentable {
             updateAnchor()
             if panel.isVisible { render() }
         }
-        applyGlyph()
+        highlight.sync()
         local = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel, .leftMouseDown, .rightMouseDown]) {
             [weak self] event in self?.handle(event) == true ? nil : event
         }
@@ -156,8 +156,8 @@ private struct GlyphProbe: NSViewRepresentable {
         scene.timer.tick(now)
         let oldIndex = scene.player.index
         scene.player.tick(now)
-        if scene.example == .playing && buttonFrame == -1 && oldIndex != scene.player.index { refreshIcon() }
-        if scene.example == .focus && buttonFrame == -1 &&
+        if scene.example == .playing && oldIndex != scene.player.index { refreshIcon() }
+        if scene.example == .focus &&
             lastTimerSecond != Int(ceil(scene.timer.remaining)) { refreshIcon() }
     }
 
@@ -168,7 +168,7 @@ private struct GlyphProbe: NSViewRepresentable {
         renderer.scale = item.button?.window?.backingScaleFactor ?? 1
         icon = renderer.nsImage!
         icon.isTemplate = scene.example == .assistant
-        if buttonFrame == -1 { applyGlyph() }
+        highlight.setImage(icon, contentOnly: true)
         lastTimerSecond = Int(ceil(scene.timer.remaining))
         let name = scene.example.rawValue
         let time = scene.example == .focus ? " · " + clockText(lastTimerSecond) : ""
@@ -194,14 +194,10 @@ private struct GlyphProbe: NSViewRepresentable {
         }
     }
 
-    func applyGlyph() {
-        let image = buttonFrame < 0 ? icon : chevrons[buttonFrame]
-        highlight.setImage(image, contentOnly: buttonFrame < 0)
-    }
-
     @objc func togglePanel() {
         if NSEvent.modifierFlags.contains(.option) { NSApp.terminate(nil); return }
-        if presentation.isPresented { dismiss() }
+        highlight.sync()
+        if presentation.isPresented && presentedScreen == item.button?.window?.screen { dismiss() }
         else { present() }
     }
 
@@ -219,6 +215,7 @@ private struct GlyphProbe: NSViewRepresentable {
     }
 
     func present() {
+        presentedScreen = item.button?.window?.screen
         updateAnchor()
         if scene.example == .playing { scene.player.startPreview() }
         if !panel.isVisible {
@@ -287,11 +284,8 @@ private struct GlyphProbe: NSViewRepresentable {
         let frameIndex = handoff.atSource ? -1 : Int((handoff.chevron * 24).rounded())
         if buttonFrame != frameIndex {
             buttonFrame = frameIndex
-            if frameIndex < 0 {
-                refreshIcon()
-            } else {
-                applyGlyph()
-            }
+            highlight.setIndicatorImage(frameIndex < 0 ? nil : chevrons[frameIndex])
+            if frameIndex < 0 { refreshIcon() }
         }
         let height = ceil(scene.height)
         let x = min(max(source.x - scene.cardWidth / 2, area.minX), area.maxX - scene.cardWidth)
@@ -433,6 +427,9 @@ private struct GlyphProbe: NSViewRepresentable {
         precondition(buttonFrame == -1 && scene.glyph.atSource)
         await waitForRest()
         precondition(panel.isVisible && motion.value == 1)
+        if NSScreen.screensHaveSeparateSpaces && NSScreen.screens.count > 1 {
+            precondition(item.button?.image === icon, "Inactive menu bars must retain the artwork")
+        }
         precondition(buttonFrame == 24 && chevrons.allSatisfy { $0.size == icon.size })
         precondition(highlight.isVisible && highlight.opacity == 1)
         precondition(highlight.frame == item.button?.window?.frame)

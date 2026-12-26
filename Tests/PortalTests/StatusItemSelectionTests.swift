@@ -60,6 +60,25 @@ import XCTest
         XCTAssertFalse(second.isDescendant(of: button))
     }
 
+    func testIndicatorKeepsArtworkOnMirroredButton() throws {
+        _ = NSApplication.shared
+        let item = NSStatusBar.system.statusItem(withLength: 28)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try XCTUnwrap(item.button)
+        let selection = StatusItemSelection(item: item)
+        selection.installContent(NSView())
+        let icon = NSImage(size: NSSize(width: 20, height: 19))
+        selection.setImage(icon, contentOnly: true)
+        let mirrored = try XCTUnwrap(button.image)
+        selection.setIndicatorImage(NSImage(systemSymbolName: "chevron.up", accessibilityDescription: nil))
+        let expected = NSScreen.screensHaveSeparateSpaces && NSScreen.screens.count > 1 ? icon : mirrored
+        XCTAssertTrue(button.image === expected)
+        selection.sync()
+        XCTAssertTrue(button.image === expected)
+        selection.setIndicatorImage(nil)
+        XCTAssertTrue(button.image === mirrored)
+    }
+
     func testNativeMenuKeepsItsOwnButtonAndActions() {
         _ = NSApplication.shared
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
