@@ -205,6 +205,10 @@ final class LiftSourceViewTests: XCTestCase {
         source.frame = CGRect(x: 40, y: 200, width: 48, height: 48)
         window.addSubview(source)
         source.layoutIfNeeded()
+        // UIKit can only snapshot a committed frame. Give the test host
+        // the same visible window and render pass as a real dismissal.
+        window.isHidden = false
+        defer { window.isHidden = true }
         var environment = EnvironmentValues()
         environment.liftFade = LiftFadeConfiguration(.always, duration: 0.25, opacity: 0.8)
         let content = HostedContentRoot(content: Text("Date"), environment: environment)
@@ -212,6 +216,10 @@ final class LiftSourceViewTests: XCTestCase {
             source.controller.configure(content: content, isPresented: presented, binding: .constant(presented),
                                         dismissal: .outsideInteraction, placement: .centered,
                                         transaction: Transaction(animation: presented ? nil : .linear(duration: 1)))
+            if presented {
+                window.layoutIfNeeded()
+                CATransaction.flush()
+            }
         }
         XCTAssertEqual(source.controller.lifetime.phase, .returning)
         let surface = try XCTUnwrap(source.controller.hosting.view.superview as? PresentationLayer)
@@ -229,7 +237,8 @@ final class LiftSourceViewTests: XCTestCase {
         let snapshot = try XCTUnwrap(surface.subviews.first { $0.layer.animation(forKey: "liftFade") != nil })
         let fade = try XCTUnwrap(snapshot.layer.animation(forKey: "liftFade") as? CABasicAnimation)
         XCTAssertEqual(fade.duration, 0.25)
-        XCTAssertEqual((fade.fromValue as? NSNumber)?.doubleValue, 0.8)
+        // Core Animation stores layer opacity as Float.
+        XCTAssertEqual((fade.fromValue as? NSNumber)?.floatValue, Float(0.8))
         XCTAssertFalse(snapshot.isUserInteractionEnabled)
         XCTAssertTrue(snapshot.accessibilityElementsHidden)
     }

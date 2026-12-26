@@ -4,7 +4,7 @@ import CoreGraphics
 /// Geometry shared by lifts and element transitions. Coordinates belong to one window.
 enum PresentationGeometry {
     static func isUsable(_ rect: CGRect) -> Bool {
-        !rect.isNull && !rect.isInfinite && rect.width > 0 && rect.height > 0 &&
+        !rect.isNull && !rect.isInfinite && rect.size.width > 0 && rect.size.height > 0 &&
         [rect.minX, rect.minY, rect.width, rect.height].allSatisfy(\.isFinite)
     }
 
