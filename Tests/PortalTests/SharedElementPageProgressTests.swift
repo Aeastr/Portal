@@ -112,6 +112,20 @@ final class SharedElementPageProgressTests: XCTestCase {
         }
     }
 
+    func testShrinkingPageUsesValidModelWhenExtrapolationWouldInvertBounds() throws {
+        let start = frame(x: 0)
+        let end = start.insetBy(dx: 120, dy: 160)
+        var page = SharedElementPageProgress(startFrame: start)
+        let visible = PresentationGeometry.interpolate(from: start, to: end, progress: 0.02)
+        let first = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: visible,
+                                              isInteractive: true, percentComplete: 0.02))
+        XCTAssertEqual(first, 0.02, accuracy: 0.000001)
+        XCTAssertEqual(page.endFrame, end)
+        let returning = try XCTUnwrap(page.sample(modelFrame: start, visibleFrame: visible,
+                                                  isInteractive: false, percentComplete: 0.02))
+        XCTAssertEqual(returning, first, accuracy: 0.000001)
+    }
+
     func testFlickReleasedAfterOneSampleUsesTheModelsDestination() throws {
         var page = SharedElementPageProgress(startFrame: frame(x: 0))
         _ = page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: 0), isInteractive: true, percentComplete: 0.3)
@@ -123,7 +137,9 @@ final class SharedElementPageProgressTests: XCTestCase {
     func testModelThatMovesOnlyAfterReleaseRestoresTheRecoveredTravel() throws {
         var page = SharedElementPageProgress(startFrame: frame(x: 0))
         _ = page.sample(modelFrame: frame(x: 186.4), visibleFrame: frame(x: 140), isInteractive: true, percentComplete: 0.4)
-        _ = page.sample(modelFrame: frame(x: 186.4), visibleFrame: frame(x: 150), isInteractive: false, percentComplete: 0.4)
+        let released = try XCTUnwrap(page.sample(modelFrame: frame(x: 186.4), visibleFrame: frame(x: 150),
+                                                 isInteractive: false, percentComplete: 0.4))
+        XCTAssertEqual(released, 150.0 / 466, accuracy: 0.000001)
         let settling = try XCTUnwrap(page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: 233),
                                                  isInteractive: false, percentComplete: 0.4))
         XCTAssertEqual(settling, 0.5, accuracy: 0.000001)

@@ -6,7 +6,7 @@ struct SharedElementPageProgress {
     let startFrame: CGRect
     private(set) var endFrame: CGRect?
     /// The first interactive sample, until a later one shows what its model meant.
-    private(set) var unconfirmed: (model: CGRect, percentComplete: Double)?
+    private var unconfirmed: (model: CGRect, percentComplete: Double, visibleDistance: Double)?
 
     mutating func sample(modelFrame: CGRect, visibleFrame: CGRect,
                          isInteractive: Bool, percentComplete: Double) -> Double? {
@@ -19,9 +19,16 @@ struct SharedElementPageProgress {
                 // while its presentation follows UIKit's smoothing spring. Recover
                 // the full travel once, then measure what is actually onscreen.
                 guard percentComplete.isFinite, percentComplete > 0.000001 else { return nil }
-                end = PresentationGeometry.interpolate(from: startFrame, to: modelFrame,
-                                                       progress: 1 / percentComplete)
-                unconfirmed = (modelFrame, percentComplete)
+                let estimate = PresentationGeometry.interpolate(from: startFrame, to: modelFrame,
+                                                                progress: 1 / percentComplete)
+                // Extrapolating an already-final shrink can invert the bounds.
+                // In that case the measured model is the only usable endpoint.
+                if estimate.size.width > 0, estimate.size.height > 0 {
+                    end = estimate
+                    unconfirmed = (modelFrame, percentComplete, distance(startFrame, visibleFrame))
+                } else {
+                    end = modelFrame
+                }
             } else {
                 end = modelFrame
             }
@@ -34,15 +41,20 @@ struct SharedElementPageProgress {
             // UIPercentDrivenInteractiveTransition) sets the model to its final
             // value straight away. If the gesture advances and the model does not,
             // the model is already the full travel.
-            let expected = distance(startFrame, first.model) * abs(percentComplete / first.percentComplete - 1)
+            let travel = distance(startFrame, first.model)
+            let expected = travel * abs(percentComplete / first.percentComplete - 1)
             if distance(first.model, modelFrame) > 0.5 {
                 // It follows the finger, even if a release suggested otherwise.
                 endFrame = PresentationGeometry.interpolate(from: startFrame, to: first.model,
                                                             progress: 1 / first.percentComplete)
                 unconfirmed = nil
             } else if !isInteractive {
-                // Released: use the model, but stay ready for a late move.
-                endFrame = first.model
+                // A page already farther along than a scrub of this model
+                // would allow was following the finger. Keep its full travel
+                // even if the model lags the release by a frame.
+                if first.visibleDistance <= travel * first.percentComplete + 0.5 {
+                    endFrame = first.model
+                }
             } else if expected > 1 {
                 endFrame = first.model
                 unconfirmed = nil
