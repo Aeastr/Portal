@@ -2,10 +2,7 @@ name: Sync dev
 
 on:
   push:
-    branches-ignore: [dev]
-  # Older branches may not contain this workflow yet.
-  schedule:
-    - cron: '17,47 * * * *'
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -26,21 +23,14 @@ jobs:
           ref: refs/heads/dev
           fetch-depth: 0
 
-      - name: Merge published branches into dev
+      - name: Merge main into dev
         shell: bash
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
-          # Scan all current tips so a newer queued run also covers earlier pushes.
           git merge --no-edit refs/remotes/origin/main
-          git for-each-ref --no-merged=HEAD --format='%(refname)' refs/remotes/origin/ |
-            while IFS= read -r ref; do
-              echo "Merging $ref"
-              git merge --no-edit "$ref"
-            done
 
-          # Publish once, only after every merge succeeds. Never force a push.
           if [[ $(git rev-parse HEAD) != $(git rev-parse refs/remotes/origin/dev) ]]; then
             git push origin HEAD:refs/heads/dev
           fi

@@ -2,7 +2,7 @@ name: Build
 
 on:
   pull_request:
-    branches: [ main, 'version/*' ]
+    branches: [ dev, main, 'version/*' ]
     paths-ignore:
       - 'wiki/**'
 
