@@ -120,6 +120,15 @@ final class SharedElementPageProgressTests: XCTestCase {
         XCTAssertEqual(released, 0.5, accuracy: 0.000001)
     }
 
+    func testModelThatMovesOnlyAfterReleaseRestoresTheRecoveredTravel() throws {
+        var page = SharedElementPageProgress(startFrame: frame(x: 0))
+        _ = page.sample(modelFrame: frame(x: 186.4), visibleFrame: frame(x: 140), isInteractive: true, percentComplete: 0.4)
+        _ = page.sample(modelFrame: frame(x: 186.4), visibleFrame: frame(x: 150), isInteractive: false, percentComplete: 0.4)
+        let settling = try XCTUnwrap(page.sample(modelFrame: frame(x: 466), visibleFrame: frame(x: 233),
+                                                 isInteractive: false, percentComplete: 0.4))
+        XCTAssertEqual(settling, 0.5, accuracy: 0.000001)
+    }
+
     // iOS 27 rounds the model to a pixel, so a tiny advance can leave it in place.
     func testRoundedModelThatFollowsTheFingerKeepsItsRecoveredTravel() throws {
         let start = CGRect(x: 0, y: 0, width: 402, height: 874)

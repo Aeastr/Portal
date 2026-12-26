@@ -36,8 +36,14 @@ struct SharedElementPageProgress {
             // the model is already the full travel.
             let expected = distance(startFrame, first.model) * abs(percentComplete / first.percentComplete - 1)
             if distance(first.model, modelFrame) > 0.5 {
+                // It follows the finger, even if a release suggested otherwise.
+                endFrame = PresentationGeometry.interpolate(from: startFrame, to: first.model,
+                                                            progress: 1 / first.percentComplete)
                 unconfirmed = nil
-            } else if !isInteractive || expected > 1 {
+            } else if !isInteractive {
+                // Released: use the model, but stay ready for a late move.
+                endFrame = first.model
+            } else if expected > 1 {
                 endFrame = first.model
                 unconfirmed = nil
             }
