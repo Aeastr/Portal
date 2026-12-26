@@ -99,7 +99,7 @@ var body: some View {
 
 ### macOS menu bar
 
-<!-- Drop the menu bar video here. -->
+https://github.com/user-attachments/assets/d6240e43-b1f1-4802-9fa2-ee01effa3636
 
 Move album artwork from a menu bar item into a panel and back. Mark the artwork in both views with the same ID and namespace, then drive `.sharedElementTransition(progress:in:)` with the panel’s animation or a trackpad gesture.
 
