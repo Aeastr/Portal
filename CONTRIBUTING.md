@@ -217,7 +217,7 @@ For regular PRs (bug fixes, features):
 
 The macOS, SwiftLint and Build workflows target PRs to `dev`, `main` and
 `version/<major>`. When enabled, Tests follows a successful Build.
-Record local checks on release
+Record local checks on release PRs.
 The Version Snapshot workflow creates a timestamped prerelease when a PR
 merges into a version branch.
 
