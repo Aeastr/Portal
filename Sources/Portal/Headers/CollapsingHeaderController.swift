@@ -94,8 +94,31 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
     private var subtitleFrame = CGRect.zero
     private var measuredSize = CGSize.zero
     private var needsMeasurement = true
+    private var leading = false
+    private struct AnchorGeometry: Equatable {
+        let barWidth: CGFloat
+        let windowSize: CGSize
+        let sizeClass: UIUserInterfaceSizeClass
+        let title: String
+        let rtl: Bool
+    }
+    private var anchorGeometry: AnchorGeometry?
+    private var nativeAnchor: CGRect?
+    private weak var observedBar: UINavigationBar?
+    private var barObservations: [NSKeyValueObservation] = []
+    private var barControls = Set<ObjectIdentifier>()
+    private var lastTitleSlot = CGRect.null
+    private var actionsNeedMeasurement = true
+    private var hasInlineLeadingAction = false
+    private var installingDestination = false
+    private var reportedAccessoryFrame: CGRect?
     private var destinationFrames = CollapsingHeaderLayout.Frames(title: .zero, accessory: .zero)
     private var layout: CollapsingHeaderLayout?
+    private var restingBar: CGRect?
+    private var restingTitleY: CGFloat?
+    private var fadeTitle: UILabel?
+    private var showingCompact = false
+    private var fading = false
     private var expandedFont = UIFont.preferredFont(forTextStyle: .title1)
     private var preferredCompactFont = UIFont.preferredFont(forTextStyle: .headline)
     private var compactFont = UIFont.preferredFont(forTextStyle: .headline)
@@ -143,7 +166,16 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         view = source
         source.backgroundColor = .clear
         source.windowChanged = { [weak self] in self?.scheduleAttachment() }
-        source.layoutChanged = { [weak self] in self?.refresh() }
+        source.layoutChanged = { [weak self] in
+            guard let self, !self.installingDestination else { return }
+            // The first visible source layout can precede the deferred attach
+            // and the sheet transition. Place it before this layout commits.
+            if self.configuration.followsAlignment, self.source.window != nil,
+               self.owner == nil || self.needsAnchorUpdate {
+                self.attach()
+            }
+            self.refresh()
+        }
         titleLabel.textAlignment = .center
         titleLabel.textColor = .label
         titleLabel.lineBreakMode = .byTruncatingTail
@@ -172,7 +204,25 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         canvas.accessibilityElementsHidden = true
         canvas.layer.mask = clipping
         clipping.fillRule = .evenOdd
-        destination.onLayout = { [weak self] in self?.scheduleAttachment() }
+#if compiler(>=6.4)
+        if #available(iOS 27.2, *) {
+            destination.registerForTraitChanges([UITraitNavigationTitleAlignment.self]) {
+                (view: CollapsingHeaderDestinationView, _: UITraitCollection) in view.onLayout?()
+            }
+        }
+#endif
+        destination.onLayout = { [weak self] in
+            guard let self else { return }
+            if !self.installingDestination, let bar = self.observedBar {
+                let slot = self.destination.convert(self.destination.bounds, to: bar)
+                let horizontal = CGRect(x: slot.minX.rounded(), y: 0, width: slot.width.rounded(), height: 0)
+                if horizontal != self.lastTitleSlot {
+                    self.lastTitleSlot = horizontal
+                    self.actionsNeedMeasurement = true
+                }
+            }
+            self.scheduleAttachment()
+        }
         scroll.onChange = { [weak self] in self?.offsetChanged() }
         scroll.onDrag = { [weak self] in
             guard let self else { return }
@@ -192,6 +242,64 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         if navigation == nil { applyConfiguration() }
         onSizeChange?()
         scheduleAttachment()
+    }
+
+    // UIKit can move actions without moving our title. Coalesce structural
+    // notifications until the next attach, outside the bar's layout pass.
+    private func barActionsChanged() {
+        guard !dismantled, !installingDestination, usesNativeAnchor else { return }
+        actionsNeedMeasurement = true
+        scheduleAttachment()
+    }
+
+    // Minimization can reorder decorative layers on every frame. Compare
+    // only direct controls here. Nested actions are tracked by item and slot changes.
+    private func directControls(in bar: UINavigationBar) -> Set<ObjectIdentifier> {
+        Set(bar.subviews.compactMap { $0 is UIControl ? ObjectIdentifier($0) : nil })
+    }
+
+    private func observeBarLayout() {
+        let bar = usesNativeAnchor ? owner?.navigationController?.navigationBar : nil
+        guard observedBar !== bar else { return }
+        barObservations.removeAll()
+        observedBar = bar
+        actionsNeedMeasurement = true
+        guard let bar, let item = owner?.navigationItem else { return }
+        let changed: @Sendable () -> Void = { [weak self] in
+            MainActor.assumeIsolated { self?.barActionsChanged() }
+        }
+        barControls = directControls(in: bar)
+        barObservations = [
+            bar.layer.observe(\.sublayers) { [weak self, weak bar] _, _ in
+                MainActor.assumeIsolated {
+                    guard let self, let bar else { return }
+                    let controls = self.directControls(in: bar)
+                    guard controls != self.barControls else { return }
+                    self.barControls = controls
+                    self.barActionsChanged()
+                }
+            },
+            bar.observe(\.bounds, options: [.old, .new]) { _, change in
+                if change.oldValue?.width != change.newValue?.width { changed() }
+            },
+            item.observe(\.leftBarButtonItem) { _, _ in changed() },
+            item.observe(\.rightBarButtonItem) { _, _ in changed() },
+            item.observe(\.leftBarButtonItems) { _, _ in changed() },
+            item.observe(\.rightBarButtonItems) { _, _ in changed() },
+            item.observe(\.hidesBackButton) { _, _ in changed() }
+        ]
+    }
+
+    private func updateBarActions() {
+        guard actionsNeedMeasurement, let bar = observedBar, let owner,
+              owner.navigationController?.topViewController === owner,
+              owner.navigationItem.titleView === destination, destination.window != nil else { return }
+        actionsNeedMeasurement = false
+        let inline = hasLeadingAction(in: bar, rtl: environment.layoutDirection == .rightToLeft)
+        if inline != hasInlineLeadingAction {
+            hasInlineLeadingAction = inline
+            anchorGeometry = nil
+        }
     }
 
     private func applyConfiguration() {
@@ -249,20 +357,29 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         loadViewIfNeeded()
         let width = max(1, proposed.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 320)
         if !needsMeasurement, measuredSize.width == width { return measuredSize }
-        let available = max(1, width - 32)
-        func hostedSize<Content>(_ host: UIHostingController<Content>) -> CGSize {
-            let measured = host.sizeThatFits(in: CGSize(width: available, height: UIView.layoutFittingExpandedSize.height))
-            return CGSize(width: min(available, max(0, measured.width)), height: max(0, measured.height))
+        let inset = min(configuration.expandedHorizontalInset, (width - 1) / 2)
+        let available = max(1, width - inset * 2)
+        func hostedSize<Content>(_ host: UIHostingController<Content>, limit: CGFloat) -> CGSize {
+            let measured = host.sizeThatFits(in: CGSize(width: limit, height: UIView.layoutFittingExpandedSize.height))
+            return CGSize(width: min(limit, max(0, measured.width)), height: max(0, measured.height))
         }
-        let imageSize = configuration.hasAccessory ? hostedSize(accessory) : .zero
-        sourceFrames.accessory = CGRect(x: (width - imageSize.width) / 2, y: 0, width: imageSize.width, height: imageSize.height)
-        let titleSize = customTitle.map { hostedSize($0) }
+        let imageSize = configuration.hasAccessory ? hostedSize(accessory, limit: available) : .zero
+        let rtl = environment.layoutDirection == .rightToLeft
+        let alignment: NSTextAlignment = leading ? (rtl ? .right : .left) : .center
+        titleLabel.textAlignment = alignment
+        subtitleLabel.textAlignment = alignment
+        func origin(_ size: CGSize) -> CGFloat {
+            guard leading else { return (width - size.width) / 2 }
+            return rtl ? width - inset - size.width : inset
+        }
+        let titleSize = customTitle.map { hostedSize($0, limit: available) }
             ?? textSize(configuration.title, font: expandedFont, width: available, lines: 2)
-        sourceFrames.title = CGRect(x: (width - titleSize.width) / 2,
-                                    y: imageSize.height > 0 ? imageSize.height + 12 : 0, width: titleSize.width, height: titleSize.height)
+        sourceFrames.accessory = CGRect(origin: CGPoint(x: origin(imageSize), y: 0), size: imageSize)
+        sourceFrames.title = CGRect(x: origin(titleSize), y: imageSize.height > 0 ? imageSize.height + 12 : 0,
+                                    width: titleSize.width, height: titleSize.height)
         let subtitleSize = textSize(configuration.subtitle ?? "", font: subtitleFont, width: available, lines: 0)
-        subtitleFrame = CGRect(x: (width - subtitleSize.width) / 2,
-                               y: sourceFrames.title.maxY + (subtitleSize.height > 0 ? 4 : 0), width: subtitleSize.width, height: subtitleSize.height)
+        subtitleFrame = CGRect(x: origin(subtitleSize), y: sourceFrames.title.maxY + (subtitleSize.height > 0 ? 4 : 0),
+                               width: subtitleSize.width, height: subtitleSize.height)
         measuredSize = CGSize(width: width, height: subtitleFrame.maxY)
         needsMeasurement = false
         return measuredSize
@@ -345,7 +462,7 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
             detach()
             return
         }
-        if owner.navigationItem.titleView == nil { installDestination(on: owner) }
+        reconcileDestination(on: owner, claimingScreen: false)
     }
 
     private func attach(appearing: Bool = false) {
@@ -386,24 +503,82 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
                 }
             }
         }
-        // SwiftUI can clear the slot when rebuilding its toolbar. Preserve explicit replacements.
-        if claimingScreen || item.titleView == nil { installDestination(on: screen) }
+        reconcileDestination(on: screen, claimingScreen: claimingScreen)
         scroll.attach(to: scrollView)
         beginNavigationIfNeeded()
     }
 
+    private func reconcileDestination(on screen: UIViewController, claimingScreen: Bool) {
+        let item = screen.navigationItem
+        observeBarLayout()
+        updateBarActions()
+        // SwiftUI can clear the slot when rebuilding its toolbar. Preserve explicit replacements.
+        if claimingScreen || item.titleView == nil {
+            installDestination(on: screen)
+        } else if item.titleView === destination, needsAnchorUpdate {
+            // Remeasure on a layout change, never by removing a foreign title
+            // or by letting the native and Portal titles render in separate frames.
+            UIView.performWithoutAnimation { installDestination(on: screen) }
+        }
+        if item.titleView === destination { resolveAlignment() }
+    }
+
+    // UIKit can center a custom titleView even when its own inline text is
+    // leading. Measure the real title before replacing it. Never use a button,
+    // a previous screen's label, or an ambiguous match as the destination.
+    private func nativeTitle(in bar: UINavigationBar, item: UINavigationItem) -> CGRect? {
+        guard bar.topItem === item, item.titleView == nil, !configuration.title.isEmpty,
+              !bar.bounds.isEmpty else { return nil }
+        bar.layoutIfNeeded()
+        // UIKit may wrap the title in a UIControl. Exclude actual buttons only.
+        var matches = [CGRect]()
+        func visit(_ view: UIView) {
+            guard !view.isHidden, !(view is UIButton), view !== destination else { return }
+            if let label = view as? UILabel, label.text == configuration.title {
+                let frame = label.convert(label.bounds, to: bar)
+                if PresentationGeometry.isUsable(frame), bar.bounds.contains(CGPoint(x: frame.midX, y: frame.midY)) {
+                    matches.append(frame)
+                }
+            } else {
+                for child in view.subviews { visit(child) }
+            }
+        }
+        visit(bar)
+        return matches.count == 1 ? matches.first : nil
+    }
+
     private func installDestination(on screen: UIViewController) {
-        // Size the slot before UIKit lays out a sheet. With side-mounted actions
-        // this may be the only content reserving space for the top bar.
+        guard !installingDestination else { return }
+        installingDestination = true
+        defer { installingDestination = false }
+        let item = screen.navigationItem
         if let nav = screen.navigationController {
+            let bar = nav.navigationBar
+            if usesNativeAnchor, item.titleView === destination { item.titleView = nil }
+            if usesNativeAnchor, item.titleView == nil {
+                item.title = configuration.title
+                item.largeTitleDisplayMode = .never
+                nativeAnchor = nativeTitle(in: bar, item: item)
+                anchorGeometry = currentGeometry
+            }
             _ = measure(width: source.bounds.width > 0 ? source.bounds.width : nil)
             measureDestination(in: nav)
         }
-        let item = screen.navigationItem
         item.titleView = destination
         item.title = configuration.title
         installedTitle = configuration.title
         item.largeTitleDisplayMode = .never
+        if usesNativeAnchor, let bar = screen.navigationController?.navigationBar {
+            bar.layoutIfNeeded()
+            let slot = destination.convert(destination.bounds, to: bar)
+            lastTitleSlot = CGRect(x: slot.minX.rounded(), y: 0, width: slot.width.rounded(), height: 0)
+            hasInlineLeadingAction = hasLeadingAction(in: bar, rtl: environment.layoutDirection == .rightToLeft)
+            actionsNeedMeasurement = destination.window == nil
+            resolveAlignment()
+            if needsMeasurement, source.bounds.width > 0 {
+                _ = measure(width: source.bounds.width)
+            }
+        }
     }
 
     private var navigationSubtitle: String? {
@@ -413,6 +588,31 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
             return configuration.navigationSubtitle ?? item.subtitle
         }
         return configuration.navigationSubtitle
+    }
+
+    private var usesNativeAnchor: Bool {
+        configuration.followsAlignment && !configuration.movesAccessory
+            && configuration.customTitle == nil && navigationSubtitle == nil
+    }
+
+    private var currentGeometry: AnchorGeometry? {
+        guard let bar = owner?.navigationController?.navigationBar, let window = bar.window,
+              !bar.bounds.isEmpty else { return nil }
+        return AnchorGeometry(barWidth: bar.bounds.width, windowSize: window.bounds.size,
+                              sizeClass: bar.traitCollection.horizontalSizeClass,
+                              title: configuration.title, rtl: environment.layoutDirection == .rightToLeft)
+    }
+
+    private var needsAnchorUpdate: Bool {
+        guard !installingDestination, usesNativeAnchor, let owner,
+              owner.navigationController?.topViewController === owner,
+              owner.navigationItem.titleView === destination, let geometry = currentGeometry else { return false }
+        return geometry != anchorGeometry
+    }
+
+    private var measuredNativeTitle: CGRect? {
+        guard usesNativeAnchor, let geometry = currentGeometry, geometry == anchorGeometry else { return nil }
+        return nativeAnchor
     }
 
     private func measureDestination(in navigation: UINavigationController) {
@@ -460,7 +660,12 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         } else {
             fittedTitle = configuration.movesTitle ? fitCompactTitle(in: space) : .zero
         }
-        destinationFrames = metrics.frames(in: slot, title: fittedTitle, rightToLeft: environment.layoutDirection == .rightToLeft)
+        let rtl = environment.layoutDirection == .rightToLeft
+        destinationFrames = metrics.frames(in: slot, title: fittedTitle, rightToLeft: rtl)
+        if leading, let native = measuredNativeTitle, destination.window != nil {
+            let frame = destination.convert(native, from: bar)
+            destinationFrames.title.origin.x = rtl ? frame.maxX - fittedTitle.width : frame.minX
+        }
     }
 
     private func fitCompactTitle(in space: CGSize) -> CGSize {
@@ -519,12 +724,71 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
                                     animated: !environment.accessibilityReduceMotion)
     }
 
+    // Inline actions and side-mounted actions can share a horizontal size class.
+    // If a control occupies the leading side of the bar, keep the title inside
+    // the slot UIKit fitted between the actions, even with an older measurement.
+    private func hasLeadingAction(in bar: UINavigationBar, rtl: Bool) -> Bool {
+        func occupiesLeadingSide(_ view: UIView) -> Bool {
+            guard !view.isHidden, view.alpha > 0.01, view !== destination else { return false }
+            if view is UIControl, !destination.isDescendant(of: view) {
+                let frame = view.convert(view.bounds, to: bar)
+                if frame.intersects(bar.bounds),
+                   rtl ? frame.minX > bar.bounds.midX : frame.maxX < bar.bounds.midX {
+                    return true
+                }
+            }
+            return view.subviews.contains(where: occupiesLeadingSide)
+        }
+        return occupiesLeadingSide(bar)
+    }
+
+    private func resolveAlignment() {
+        guard let bar = owner?.navigationController?.navigationBar,
+              destination.window != nil, destination.isDescendant(of: bar) else { return }
+        let rtl = environment.layoutDirection == .rightToLeft
+        var next = false
+        if configuration.followsAlignment && !configuration.movesAccessory {
+            if let frame = measuredNativeTitle {
+                let slot = destination.convert(destination.bounds, to: bar)
+                // A fitted custom slot can shift with the chosen typeface or
+                // asymmetric actions. A centered native title takes precedence.
+                let centerDistance = rtl ? frame.midX - bar.bounds.midX : bar.bounds.midX - frame.midX
+                let slotDistance = rtl ? frame.midX - slot.midX : slot.midX - frame.midX
+                next = centerDistance > 2 && slotDistance > 2
+            }
+#if compiler(>=6.4)
+            if #available(iOS 27.2, *) {
+                let alignment = destination.traitCollection.navigationTitleAlignment
+                if let frame = measuredNativeTitle {
+                    if alignment == .leading && abs(frame.midX - bar.bounds.midX) > 2 { next = true }
+                } else {
+                    next = alignment == .leading || (alignment == .automatic && leading)
+                }
+            }
+#endif
+            if usesNativeAnchor && hasInlineLeadingAction { next = false }
+        }
+        if leading != next {
+            leading = next
+            needsMeasurement = true
+        }
+    }
+
     private func refresh() {
         guard isViewLoaded, !refreshing, !dismantled else { return }
         refreshing = true
         defer { refreshing = false }
+        if needsAnchorUpdate {
+            scheduleAttachment()
+        }
         if let navigation { renderNavigation(navigation); return }
         _ = measure(width: source.bounds.width > 0 ? source.bounds.width : nil)
+        if source.bounds.width > 0, reportedAccessoryFrame != sourceFrames.accessory,
+           let report = configuration.onAccessoryFrameChange {
+            reportedAccessoryFrame = sourceFrames.accessory
+            let frame = sourceFrames.accessory
+            DispatchQueue.main.async { report(frame) }
+        }
         subtitleLabel.frame = subtitleFrame
         guard let owner, let nav = owner.navigationController,
               nav.topViewController === owner, let window = owner.viewIfLoaded?.window,
@@ -533,7 +797,10 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
             return
         }
         measureDestination(in: nav)
-        guard destination.window === window, destination.bounds.width > 0,
+        let available = destination.window === window && !destination.bounds.isEmpty
+        let canFade = configuration.transition != .morph && configuration.movesTitle
+            && !configuration.movesAccessory && customTitle == nil && navigationSubtitle == nil
+        guard available || canFade,
               let scrollView = scroll.scrollView, scrollView.window === window else {
             leavePresentation()
             return
@@ -549,14 +816,43 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         } else {
             return
         }
-        let compact = CollapsingHeaderLayout.Frames(title: destination.convert(destinationFrames.title, to: nav.view),
+        let bar = nav.navigationBar
+        let barFrame = bar.convert(bar.bounds, to: nav.view)
+        var compact = CollapsingHeaderLayout.Frames(title: destination.convert(destinationFrames.title, to: nav.view),
                                                     accessory: destination.convert(destinationFrames.accessory, to: nav.view))
+        var toolbarBottom = barFrame.maxY
+        var crossfade = false
+        if canFade {
+            // Freeze the handoff geometry while UIKit slides the bar away. The
+            // destination label itself stays attached to the live title view.
+            let hidden = !available || nav.isNavigationBarHidden || bar.isHidden
+                || bar.alpha < 0.99 || destination.isHidden || destination.alpha < 0.99
+            if restingBar?.width != barFrame.width || (offset <= 0 && !hidden && fadeTitle == nil) {
+                restingBar = barFrame
+                restingTitleY = available ? compact.title.midY : nil
+            }
+            let top = restingBar?.minY ?? barFrame.minY
+            let titleY = restingTitleY ?? (top + barFrame.height / 2)
+            let retreating = hidden || barFrame.minY < top - 1 || compact.title.midY < titleY - 1
+            let returning = fadeTitle != nil && (offset > 0 || showingCompact || fading)
+            crossfade = configuration.transition == .crossfade || retreating || returning
+            if crossfade {
+                toolbarBottom = restingBar?.maxY ?? toolbarBottom
+                compact.title.origin.y = titleY - compact.title.height / 2
+            }
+        }
         let plan = CollapsingHeaderLayout(expanded: expanded, compact: compact,
                                           movesTitle: configuration.movesTitle, movesAccessory: configuration.movesAccessory,
-                                          toolbarBottom: nav.navigationBar.convert(nav.navigationBar.bounds, to: nav.view).maxY,
+                                          toolbarBottom: toolbarBottom,
                                           gap: configuration.layout == .horizontal ? 8 : 2)
         layout = plan
-        progress = plan.progress(at: offset)
+        let fraction = plan.progress(at: offset)
+        if crossfade {
+            renderCrossfade(fraction)
+            return
+        }
+        endCrossfade()
+        progress = fraction
         // Finish fading the description before a different subtitle enters the same space.
         subtitleLabel.alpha = navigationSubtitleSize.height > 0 ? max(0, 1 - 2 * progress) : 1 - progress
         if progress <= 0 {
@@ -578,7 +874,64 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         restingFont = titleLabel.font
     }
 
+    private func renderCrossfade(_ fraction: CGFloat) {
+        let label = fadeTitle ?? UILabel()
+        if fadeTitle == nil {
+            showingCompact = progress >= 0.5
+            label.accessibilityTraits = .header
+            label.alpha = showingCompact ? 1 : 0
+            titleLabel.alpha = 1 - label.alpha
+            subtitleLabel.alpha = titleLabel.alpha
+            destination.addSubview(label)
+            fadeTitle = label
+            releasePresentation()
+        }
+        putTitle(in: source, frame: sourceFrames.title, progress: 0)
+        putAccessory(in: source, frame: sourceFrames.accessory)
+        source.isAccessibilityElement = false
+        label.text = configuration.title
+        label.font = compactFont
+        label.numberOfLines = compactTitleLines
+        label.textAlignment = titleLabel.textAlignment
+        label.frame = destinationFrames.title
+
+        // A small dead band prevents repeated reversals near the midpoint.
+        // Finish both animations even when the finger stops or the bar is away.
+        let compact = fraction >= (showingCompact ? 0.44 : 0.56)
+        titleLabel.isAccessibilityElement = !compact
+        label.isAccessibilityElement = compact
+        if compact != showingCompact {
+            showingCompact = compact
+            fading = true
+            UIView.animate(withDuration: 0.16, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+                self.titleLabel.alpha = compact ? 0 : 1
+                self.subtitleLabel.alpha = compact ? 0 : 1
+                label.alpha = compact ? 1 : 0
+            } completion: { [weak self, weak label] finished in
+                guard finished, let self, let label, self.fadeTitle === label else { return }
+                self.fading = false
+                if !self.showingCompact && self.scroll.offset <= 0 { self.refresh() }
+            }
+        }
+        progress = compact ? 1 : 0
+    }
+
+    private func endCrossfade() {
+        guard let fadeTitle else { return }
+        fadeTitle.removeFromSuperview()
+        self.fadeTitle = nil
+        fading = false
+        titleLabel.layer.removeAnimation(forKey: "opacity")
+        subtitleLabel.layer.removeAnimation(forKey: "opacity")
+        titleLabel.alpha = 1
+        titleLabel.isAccessibilityElement = true
+    }
+
     private func leavePresentation() {
+        if fadeTitle != nil, progress >= 1 {
+            place(title: destinationFrames.title, accessory: destinationFrames.accessory, in: destination, progress: 1)
+        }
+        endCrossfade()
         // A settled title belongs to its navigation item even outside the window.
         if progress < 1 || owner?.navigationItem.titleView !== destination { restoreInline() }
         releasePresentation()
@@ -616,7 +969,20 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
                 titleLabel.font = expandedFont.withSize(size)
             }
             titleLabel.numberOfLines = progress >= 1 ? compactTitleLines : 2
-            titleLabel.frame = frame
+            var fitted = frame
+            if progress > 0 && progress < 1,
+               sourceFrames.title.height < expandedFont.lineHeight * 1.5,
+               destinationFrames.title.height < compactFont.lineHeight * 1.5 {
+                // Optical sizing and pixel rounding make intermediate glyph widths
+                // nonlinear. Preserve the aligned edge and allow one line to fit.
+                titleLabel.numberOfLines = 1
+                let width = ceil(titleLabel.intrinsicContentSize.width)
+                let extra = max(0, width - frame.width)
+                fitted.size.width += extra
+                if titleLabel.textAlignment == .center { fitted.origin.x -= extra / 2 }
+                if titleLabel.textAlignment == .right { fitted.origin.x -= extra }
+            }
+            titleLabel.frame = fitted
         }
         guard progress > 0.5, navigationSubtitleSize.height > 0 else {
             navigationSubtitleLabel.removeFromSuperview()
@@ -685,6 +1051,12 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         let leaving = PresentationNavigation.contains(owner, in: from)
         let arriving = PresentationNavigation.contains(owner, in: to)
         guard leaving || arriving else { return }
+        if fadeTitle != nil {
+            endCrossfade()
+            if progress >= 1 {
+                place(title: destinationFrames.title, accessory: destinationFrames.accessory, in: destination, progress: 1)
+            } else { restoreInline() }
+        }
         let page = owner.view!
         let captured = restingFrames ?? frames(in: page)
         let record = Navigation(coordinator: coordinator, page: page,
@@ -797,7 +1169,13 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
         navigation = nil
         displayLink.stop()
         scroll.detach()
+        barObservations.removeAll()
+        observedBar = nil
         subtitleObservation = nil
+        endCrossfade()
+        restingBar = nil
+        restingTitleY = nil
+        lastTitleSlot = .null
         restoreInline()
         releasePresentation()
         if let owner {
@@ -809,6 +1187,11 @@ final class CollapsingHeaderController<Accessory: View>: UIViewController, Colla
             }
             if CollapsingHeaderOwners.screens.object(forKey: owner) === self { CollapsingHeaderOwners.screens.removeObject(forKey: owner) }
         }
+        hasInlineLeadingAction = false
+        nativeAnchor = nil
+        anchorGeometry = nil
+        leading = false
+        needsMeasurement = true
         owner = nil
         priorTitleView = nil
         priorTitle = nil

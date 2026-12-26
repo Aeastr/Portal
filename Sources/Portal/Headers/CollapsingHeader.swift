@@ -56,6 +56,28 @@ public struct CollapsingHeader<Accessory: View>: View {
         return header
     }
 
+    /// For plain title-only collapses without a navigation subtitle. Automatic
+    /// uses a crossfade when the navigation title moves away or is unavailable.
+    public func titleTransition(_ transition: CollapsingHeaderTitleTransition) -> Self {
+        var header = self
+        header.configuration.transition = transition
+        return header
+    }
+
+    /// For title-only collapses, align the expanded stack with the navigation
+    /// title without changing the height of the scroll content. The callback reports the source
+    /// accessory frame in header coordinates for separately drawn overlays.
+    public func followsNavigationTitleAlignment(
+        _ enabled: Bool = true, expandedHorizontalInset: CGFloat = 16,
+        onAccessoryFrameChange: (@MainActor (CGRect) -> Void)? = nil
+    ) -> Self {
+        var header = self
+        header.configuration.followsAlignment = enabled
+        header.configuration.expandedHorizontalInset = enabled ? max(0, expandedHorizontalInset) : 16
+        header.configuration.onAccessoryFrameChange = onAccessoryFrameChange
+        return header
+    }
+
     public var body: some View {
         CollapsingHeaderRepresentable(configuration: configuration, accessory: accessory)
             .frame(maxWidth: .infinity)
@@ -84,6 +106,13 @@ public enum CollapsingHeaderAccessoryLayout: Hashable, Sendable {
     case vertical
 }
 
+@available(iOS 18.0, *)
+public enum CollapsingHeaderTitleTransition: Hashable, Sendable {
+    case morph
+    case crossfade
+    case automatic
+}
+
 /// Optional settling adjusts the actual scroll offset, keeping content and header together.
 @available(iOS 18.0, *)
 public enum CollapsingHeaderSnapping: Hashable, Sendable {
@@ -103,6 +132,10 @@ struct CollapsingHeaderConfiguration {
     var navigationSubtitle: String?
     var titleFonts: (@MainActor (EnvironmentValues) -> (expanded: UIFont, compact: UIFont))?
     var minimumScaleFactor: CGFloat = 0.8
+    var transition: CollapsingHeaderTitleTransition = .morph
+    var followsAlignment = false
+    var expandedHorizontalInset: CGFloat = 16
+    var onAccessoryFrameChange: (@MainActor (CGRect) -> Void)?
     var customTitle: AnyView?
     var movesTitle: Bool { compact != .accessory || !hasAccessory }
     var movesAccessory: Bool { compact != .title && hasAccessory }
