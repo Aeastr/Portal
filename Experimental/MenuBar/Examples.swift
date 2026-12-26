@@ -45,7 +45,7 @@ struct Switcher: View {
         } label: {
             if scene.example == .playing {
                 PlaybackBars(playing: scene.player.playing && scene.reveal > 0)
-                    .foregroundStyle(.white.opacity(0.25))
+                    .foregroundStyle(Color.primary.opacity(0.35))
                     .frame(width: 34, height: 34).contentShape(Rectangle())
             } else {
                 Image(systemName: "square.grid.2x2").font(.system(size: 14, weight: .medium))
@@ -81,7 +81,7 @@ struct SharedGlyph: View {
             case .playing:
                 TrackCover(player: scene.player, size: side, animate: lift == 1)
             case .focus:
-                Dial(timer: scene.timer, size: side, reveal: lift, scale: scale)
+                Dial(timer: scene.timer, size: side, reveal: lift, scale: scale, sourceTint: sourceTint)
             }
         }
         .frame(width: side, height: side)

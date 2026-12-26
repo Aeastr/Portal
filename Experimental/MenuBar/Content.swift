@@ -99,7 +99,8 @@ struct Card: View {
                 Text(scene.messages[index])
                     .font(.system(size: 15)).lineSpacing(3)
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(mine ? AnyShapeStyle(Color(red: 0, green: 0.68, blue: 1)) : AnyShapeStyle(.white.opacity(0.14)),
+                    .foregroundStyle(mine ? Color.white : .primary)
+                    .background(mine ? AnyShapeStyle(Color(red: 0, green: 0.68, blue: 1)) : AnyShapeStyle(Color.primary.opacity(0.10)),
                                 in: RoundedRectangle(cornerRadius: 23))
                     .frame(maxWidth: 272, alignment: mine ? .trailing : .leading)
                     .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
@@ -113,7 +114,7 @@ struct Card: View {
         @Bindable var scene = scene
         return HStack(spacing: 12) {
             Image(systemName: "plus").font(.system(size: 16))
-            TextField("", text: $scene.draft, prompt: Text("Send a message").foregroundColor(.white.opacity(0.55)))
+            TextField("", text: $scene.draft, prompt: Text("Send a message").foregroundStyle(.secondary))
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 // Let AppKit position the field editor only at the card's final scale.
@@ -122,7 +123,7 @@ struct Card: View {
                 .onSubmit(send)
             Image(systemName: "mic").opacity(0.85)
             Button(action: send) {
-                Image(systemName: "arrow.up").frame(width: 26, height: 26)
+                Image(systemName: "arrow.up").foregroundStyle(.white).frame(width: 26, height: 26)
                     .background(Color(red: 0, green: 0.68, blue: 1), in: Circle())
             }.opacity(scene.draft.isEmpty ? 0.45 : 1)
         }.padding(.leading, 12).padding(.trailing, 6).frame(height: 36)
@@ -155,7 +156,7 @@ struct Card: View {
         }
         .frame(width: scene.cardWidth, height: scene.height, alignment: .top)
         .clipped()
-        .buttonStyle(.plain).foregroundStyle(.white)
+        .buttonStyle(.plain).foregroundStyle(.primary)
         .background {
             if scene.example == .focus {
                 LinearGradient(colors: [Dial.accent.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom)
@@ -165,7 +166,6 @@ struct Card: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: scene.example == .playing ? 23.5 : 30))
         .scaleEffect(0.06 + 0.94 * progress, anchor: .top)
         .opacity(min(1, progress * 1.35))
-        .environment(\.colorScheme, .dark)
         .onChange(of: progress) { _, new in
             if new == 1 && scene.example == .assistant && !CommandLine.arguments.contains("--check") { focused = true }
         }

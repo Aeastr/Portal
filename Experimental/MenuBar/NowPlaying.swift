@@ -123,7 +123,7 @@ private struct TransportPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                Circle().fill(.white.opacity(configuration.isPressed ? 0.12 : 0))
+                Circle().fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0))
                     .frame(width: 52, height: 52)
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.9 : 1)
@@ -186,7 +186,7 @@ struct SkipGlyph: View {
 }
 
 // Let both secondary controls pick up the glass beneath them.
-private let secondaryControl = Color.white.opacity(0.5)
+private let secondaryControl = Color.primary.opacity(0.5)
 
 // Measured from the full glass reference at 3×, relative to its top edge.
 enum PlayerLayout {
@@ -320,12 +320,18 @@ private struct PlayerLabel: View {
     }
 }
 
+// Explicit ink keeps Core Text masks legible in an inactive panel, too.
+private func playerSecondaryInk(_ scheme: ColorScheme) -> Color {
+    scheme == .dark ? Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60) : .black.opacity(0.62)
+}
+
 struct TrackMetadata: View {
+    @Environment(\.colorScheme) private var scheme
     let song: Player.Song
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PlayerLabel(song.title, weight: .semibold).foregroundStyle(Color.white)
-            PlayerLabel(song.artist).foregroundStyle(Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60))
+            PlayerLabel(song.title, weight: .semibold).foregroundStyle(scheme == .dark ? Color.white : .black)
+            PlayerLabel(song.artist).foregroundStyle(playerSecondaryInk(scheme))
         }
     }
 }
@@ -357,23 +363,22 @@ struct PlaybackBars: View {
 }
 
 struct NowPlaying: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var dragging = false
     @State private var previous = 0
     @State private var next = 0
     @State private var pulse = 0
     let scene: Scene
-    private let primary = Color.white
-    private let secondary = Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60)
 
     private var scrubber: some View {
         let player = scene.player
         let elapsed = Int(player.elapsed)
         return HStack(spacing: 0) {
             PlayerLabel(clockText(elapsed), time: true).offset(y: -0.5).frame(width: 40, alignment: .trailing)
-            Capsule().fill(.white.opacity(0.14))
+            Capsule().fill(Color.primary.opacity(0.14))
                 .overlay(alignment: .leading) {
-                    Rectangle().fill(dragging ? .white : secondary)
+                    Rectangle().fill(dragging ? Color.primary : playerSecondaryInk(scheme))
                             .frame(width: PlayerLayout.railWidth * player.elapsed / player.duration)
                 }
                 .clipShape(Capsule()).frame(width: PlayerLayout.railWidth, height: dragging && !reduceMotion ? 13 : 7)
@@ -400,7 +405,7 @@ struct NowPlaying: View {
                 .padding(.horizontal, 8)
             PlayerLabel("−" + clockText(player.song.duration - elapsed), time: true).offset(x: 0.5, y: -0.5).frame(width: 48, alignment: .leading)
         }
-        .foregroundStyle(secondary).frame(width: PlayerLayout.width, height: 26)
+        .foregroundStyle(playerSecondaryInk(scheme)).frame(width: PlayerLayout.width, height: 26)
     }
 
     private func transport<Glyph: View>(_ label: String, _ width: Double, _ height: Double,
@@ -408,7 +413,7 @@ struct NowPlaying: View {
                                         @ViewBuilder glyph: () -> Glyph) -> some View {
         Button(action: action) {
             glyph().frame(width: width, height: height)
-                .foregroundStyle(muted ? secondaryControl : primary)
+                .foregroundStyle(muted ? secondaryControl : .primary)
                 .frame(width: PlayerLayout.width / 5, height: 52).contentShape(Rectangle())
         }.buttonStyle(TransportPress()).accessibilityLabel(label).help(label)
     }
@@ -468,7 +473,7 @@ struct NowPlaying: View {
                 } else if player.lyrics {
                     ForEach(Array(player.song.lines.enumerated()), id: \.offset) { i, line in
                         Text(line).font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(i == Int(player.elapsed / player.duration * 4) ? .white : .white.opacity(0.55))
+                            .foregroundStyle(i == Int(player.elapsed / player.duration * 4) ? Color.primary : .secondary)
                     }
                 } else {
                     ForEach(player.songs.indices, id: \.self) { i in
