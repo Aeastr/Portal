@@ -7,7 +7,7 @@ private struct StatusGlyph: View {
     @Namespace private var glyph
 
     var body: some View {
-        SharedGlyph(scene: scene, handoff: Handoff(), sourceTint: .primary, inline: true)
+        SharedGlyph(scene: scene, handoff: Handoff(), sourceTint: scene.sourceTint, inline: true)
             .frame(width: 17, height: 17)
             .sharedElementSource(id: scene.example, in: glyph)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,10 +126,11 @@ private struct GlyphProbe: NSViewRepresentable {
         let artwork = NSHostingView(rootView: StatusGlyph(scene: scene))
         artwork.sizingOptions = []
         highlight.installContent(artwork)
+        updateAnchor()
         highlight.onMove = { [weak self] in
-            guard let self, panel.isVisible else { return }
+            guard let self else { return }
             updateAnchor()
-            render()
+            if panel.isVisible { render() }
         }
         applyGlyph()
         local = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel, .leftMouseDown, .rightMouseDown]) {
@@ -381,6 +382,9 @@ private struct GlyphProbe: NSViewRepresentable {
         guard let glyph = scene.checkedGlyph, glyph.window === panel else {
             preconditionFailure("Shared glyph did not settle inline")
         }
+        guard let screen = item.button?.window?.screen else { preconditionFailure("Missing status display") }
+        precondition(panel.screen == screen && screen.visibleFrame.contains(presentation.cardFrame))
+        print(scene.example.rawValue, screen.localizedName, panel.backingScaleFactor)
         let landing = panel.convertToScreen(glyph.convert(glyph.bounds, to: nil))
         let offset = scene.example == .playing ? PlayerLayout.coverOffset.x : 0
         precondition(abs(landing.midX - panel.frame.midX - offset) < 1)
@@ -390,6 +394,7 @@ private struct GlyphProbe: NSViewRepresentable {
         guard let surface = glyph.window, surface !== panel, surface.ignoresMouseEvents else {
             preconditionFailure("Missing shared element during gesture")
         }
+        precondition(surface.screen == screen)
         let halfway = surface.convertToScreen(glyph.convert(glyph.bounds, to: nil))
         precondition(abs(halfway.midY - (landing.midY + source.y) / 2) < 1)
         pull(90, time: 0.02)

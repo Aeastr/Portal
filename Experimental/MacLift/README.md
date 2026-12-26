@@ -31,6 +31,6 @@ The wheel reports its final size during measurement, then follows the animated h
 - `./run.sh --check-examples` exercises the SwiftUI app in Window mode.
 - `./run.sh --check-examples --screen` repeats the interactions across windows and selects a day outside the parent frame.
 
-Add `--dark` to either example check to exercise dark appearance. The example checks use synthetic mouse events and sample layout and opacity during animation. They also check the rendered date, the transparent numeric ink layer and mask coverage. They require motion enabled. They do not measure the visual strength of system blur.
+Add `--secondary` to run either example check on the first secondary display. Add `--dark` to either example check to exercise dark appearance. The example checks use synthetic mouse events and sample layout and opacity during animation. They also check the rendered date, the transparent numeric ink layer and mask coverage. They require motion enabled. They do not measure the visual strength of system blur.
 
 The demo assumes one active lift. Before package integration, test hardware trackpad momentum, multiple displays and Spaces, VoiceOver, and transfers of an already active text editor between windows. The full iOS modifier set and simulated inertial mouse flicks are outside this experiment.

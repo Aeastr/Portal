@@ -9,6 +9,7 @@ import AppKit
     private let slot = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
     private let slotButton = SlotButton()
+    private let glyph = StatusGlyphContainer()
     private let selection = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
     private let capsule = NSView()
     private weak var observedWindow: NSWindow?
@@ -101,15 +102,24 @@ import AppKit
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         slot.orderOut(nil)
         selection.orderOut(nil)
+        glyph.removeFromSuperview()
         if let fallback, item.button?.image === placeholder { item.button?.image = fallback }
     }
 
     /// Install a noninteractive custom glyph. The original status button owns accessibility and activation.
     public func installContent(_ view: NSView) {
-        slotButton.subviews.forEach { $0.removeFromSuperview() }
-        view.frame = slotButton.bounds
+        // AppKit mirrors the status button on inactive displays. A separate
+        // window, including our press target, exists on just one display.
+        guard let button = item.button else { return }
+        glyph.subviews.forEach { $0.removeFromSuperview() }
+        glyph.frame = button.bounds
+        glyph.autoresizingMask = [.width, .height]
+        glyph.setAccessibilityElement(false)
+        view.frame = glyph.bounds
         view.autoresizingMask = [.width, .height]
-        slotButton.addSubview(view)
+        glyph.addSubview(view)
+        button.addSubview(glyph)
+        applyImage()
     }
 
     /// Exclude presses on this item from your panel's outside-click handling.
@@ -130,8 +140,11 @@ import AppKit
     }
 
     private func applyImage() {
-        guard let fallback, let button = item.button else { return }
-        let image = slot.isVisible && contentOnly ? placeholder : fallback
+        guard let button = item.button else { return }
+        let hosted = slot.isVisible && glyph.superview === button
+        glyph.isHidden = !hosted
+        guard let fallback else { return }
+        let image = hosted && contentOnly ? placeholder : fallback
         if button.image !== image { button.image = image }
     }
 
@@ -170,6 +183,7 @@ import AppKit
         }
         slotButton.toolTip = button.toolTip
         slot.appearance = button.effectiveAppearance
+        glyph.appearance = button.effectiveAppearance
         selection.appearance = button.effectiveAppearance
         selection.level = NSWindow.Level(rawValue: window.level.rawValue + 1)
         slot.level = NSWindow.Level(rawValue: window.level.rawValue + 2)
@@ -200,6 +214,11 @@ import AppKit
             selection.orderFrontRegardless()
         }
     }
+}
+
+@available(macOS 15, *)
+private final class StatusGlyphContainer: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 @available(macOS 15, *)

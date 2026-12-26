@@ -72,6 +72,6 @@ highlight.setImage(fallbackImage, contentOnly: true)
 
 Set `highlight.progress = reveal` on each animation or gesture update. Use the panel's reveal fraction even if the artwork completes its transition sooner. Ignore events where `highlight.contains(event)` is true in your outside-click handler so a click on the item toggles the panel only once.
 
-The helper places a nonactivating panel over the status item and forwards presses to its button. A separate click-through window draws the highlight. Portal measures the status window and menu bar thickness, aligns the highlight to display pixels and updates it when the item moves. Set `onMove` to reposition your own panel.
+The helper installs your view inside the native status button so macOS can show it on each menu bar. It places a transparent nonactivating panel over the status item and forwards presses to its button. A separate click-through window draws the highlight. Portal measures the status window and menu bar thickness, aligns the highlight to display pixels and updates it when the item moves. Set `onMove` to reposition your own panel.
 
 AppKit handles native menus and Command-drag. Call `sync()` after changing the item's menu, visibility or enabled state. Release the helper to return to standard button feedback.

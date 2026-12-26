@@ -42,6 +42,24 @@ import XCTest
         }
     }
 
+    func testGlyphLivesInsideTheNativeButtonForMirroredMenuBars() throws {
+        _ = NSApplication.shared
+        let item = NSStatusBar.system.statusItem(withLength: 28)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try XCTUnwrap(item.button)
+        let first = NSView()
+        let second = NSView()
+        var selection: StatusItemSelection? = StatusItemSelection(item: item)
+        selection?.installContent(first)
+        XCTAssertTrue(first.isDescendant(of: button))
+        selection?.installContent(second)
+        XCTAssertNil(first.superview)
+        XCTAssertTrue(second.isDescendant(of: button))
+        XCTAssertNil(second.superview?.hitTest(.zero))
+        selection = nil
+        XCTAssertFalse(second.isDescendant(of: button))
+    }
+
     func testNativeMenuKeepsItsOwnButtonAndActions() {
         _ = NSApplication.shared
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

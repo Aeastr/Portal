@@ -154,7 +154,15 @@ private extension NSView {
     NSApp.appearance = NSAppearance(named: darkMode ? .darkAqua : .aqua)
     boundary.wrappedValue = external ? .screen : .window
     window.setContentSize(CGSize(width: 432, height: 400))
-    window.center()
+    let display = CommandLine.arguments.contains("--secondary") ? NSScreen.screens.dropFirst().first : nil
+    if let display {
+        let area = display.visibleFrame
+        window.setFrameOrigin(CGPoint(x: round(area.midX - window.frame.width / 2),
+                                      y: round(area.midY - window.frame.height / 2)))
+    } else {
+        check(!CommandLine.arguments.contains("--secondary"), "Found the requested display")
+        window.center()
+    }
     window.alphaValue = 0
     window.ignoresMouseEvents = true
     // Physical trackpad momentum can otherwise reach the invisible test
@@ -162,6 +170,7 @@ private extension NSView {
     let scrollGuard = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { _ in nil }
     defer { if let scrollGuard { NSEvent.removeMonitor(scrollGuard) } }
     await wait(550)
+    if let display { check(window.screen == display, "Placed the window on " + display.localizedName) }
     func wheels(_ view: NSView) -> [WheelView] {
         if let wheel = view as? WheelView { return [wheel] }
         return view.subviews.flatMap { wheels($0) }
@@ -189,19 +198,19 @@ private extension NSView {
         }
         view.cacheDisplay(in: view.bounds, to: bitmap)
         let dark = view.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-        var counts = [0, 0]
+        // Count equivalent opaque pixels, including antialiased strokes at 1x.
+        var coverage: [CGFloat] = [0, 0]
         // Exclude the capsule edge. Both the weekday and number must
         // contain high-contrast strokes, even after returning to the toolbar.
         for y in (bitmap.pixelsHigh / 10)..<(9 * bitmap.pixelsHigh / 10) {
             for x in (bitmap.pixelsWide / 4)..<(3 * bitmap.pixelsWide / 4) {
-                guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB),
-                      pixel.alphaComponent > 0.9 else { continue }
+                guard let pixel = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
                 if dark ? pixel.redComponent > 0.7 : pixel.redComponent < 0.3 {
-                    counts[y < bitmap.pixelsHigh / 2 ? 0 : 1] += 1
+                    coverage[y < bitmap.pixelsHigh / 2 ? 0 : 1] += pixel.alphaComponent
                 }
             }
         }
-        check(counts.allSatisfy { $0 >= 4 }, "Drew both weekday and date inside the collapsed toolbar capsule")
+        check(coverage.allSatisfy { $0 >= 4 }, "Drew both weekday and date inside the collapsed toolbar capsule")
     }
     func checkSurface(_ wheel: WheelView) {
         guard let bitmap = wheel.bitmapImageRepForCachingDisplay(in: wheel.bounds) else {
@@ -252,6 +261,7 @@ private extension NSView {
     event(.leftMouseUp, start, in: window)
     await wait(600)
     check(target.open && target.bounds.size == target.kind.size(true) && center(weight) == other, "Expanded just Target")
+    check(target.window?.screen == window.screen, "Kept the numeric wheel on its source display")
     checkSurface(target)
     checkMask(target)
     let previous = target.value
@@ -303,6 +313,7 @@ private extension NSView {
     event(.leftMouseUp, origin, in: window)
     await wait(400)
     check(date.open && date.bounds.width > 220, "Expanded the actual toolbar date")
+    check(date.window?.screen == window.screen, "Kept the date on its source display")
     let motion = focusSamples.map { abs($0 - origin.x) }.max() ?? 0
     print("Largest sampled date displacement", motion)
     check(motion < 4, "Kept the date aligned during expansion")
