@@ -85,7 +85,8 @@ private struct GlyphProbe: NSViewRepresentable {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         checking = CommandLine.arguments.contains("--check")
-        panel.level = .statusBar
+        // Keep the shadow behind the menu bar so adjacent items still receive clicks.
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
         panel.collectionBehavior.insert(.canJoinAllSpaces)
         panel.appearance = NSAppearance(named: .darkAqua)
         if !checking, let name = UserDefaults.standard.string(forKey: "example"),
@@ -435,6 +436,14 @@ private struct GlyphProbe: NSViewRepresentable {
         precondition(buttonFrame == 24 && chevrons.allSatisfy { $0.size == icon.size })
         precondition(highlight.isVisible && highlight.opacity == 1)
         precondition(highlight.frame == item.button?.window?.frame)
+        for column in -2...2 {
+            for row in -1...1 {
+                let point = CGPoint(x: anchor.midX + CGFloat(column) * anchor.width,
+                                    y: anchor.midY + CGFloat(row) * anchor.height / 3)
+                precondition(NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0) != panel.windowNumber,
+                             "The panel intercepted a menu bar click")
+            }
+        }
         let compact = panel.frame
         await checkGlyph()
         togglePanel()

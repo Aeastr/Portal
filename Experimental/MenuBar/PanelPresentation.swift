@@ -2,14 +2,18 @@ import AppKit
 import SwiftUI
 
 private final class PlayerPanel: NSPanel {
+    // The demo already clamps the card to the visible screen. Clamping the
+    // entire panel would push the card down by the shadow's overlap.
+    override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
 
 /// The app owns the card and its spring. Portal handles the shared glyph.
 @MainActor final class PanelPresentation: NSObject {
-    // The glass draws its own shadow. Keep the top clear of the menu bar.
-    private static let shadowInsets = EdgeInsets(top: 4, leading: 56, bottom: 72, trailing: 56)
+    // Leave room for the glass to draw its native shadow on all sides.
+    private static let shadowInsets = EdgeInsets(top: 32, leading: 56, bottom: 72, trailing: 56)
     private(set) var cardFrame = CGRect.zero
     let window: NSPanel = PlayerPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                       backing: .buffered, defer: false)
