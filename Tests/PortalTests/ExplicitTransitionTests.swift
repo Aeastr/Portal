@@ -9,10 +9,12 @@ import XCTest
         @Published var progress: CGFloat = 0
         @Published var presented = false
         var namespace: Namespace.ID?
+        var reduceMotion: Bool?
     }
 
     private struct Example: View {
         @Namespace var namespace
+        @Environment(\.accessibilityReduceMotion) var reduceMotion
         @ObservedObject var state: State
         let interactive: Bool
 
@@ -30,7 +32,10 @@ import XCTest
                     Color.clear.sharedElementTransition(isPresented: state.presented, in: namespace)
                 }
             }
-            .onAppear { state.namespace = namespace }
+            .onAppear {
+                state.namespace = namespace
+                state.reduceMotion = reduceMotion
+            }
         }
     }
 
@@ -53,20 +58,27 @@ import XCTest
         try await Task.sleep(for: .milliseconds(150))
         let key = SharedElementKey(id: 1, namespace: try XCTUnwrap(state.namespace))
         let driver = try XCTUnwrap(ElementDriver.active(for: key))
+        let reduceMotion = try XCTUnwrap(state.reduceMotion)
         XCTAssertEqual(driver.progress, 0)
         if interactive {
             state.progress = 0.6
             try await Task.sleep(for: .milliseconds(80))
-            XCTAssertEqual(driver.progress, 0.6, accuracy: 0.001)
-            XCTAssertTrue(driver.isMoving(key))
+            XCTAssertEqual(driver.progress, reduceMotion ? 1 : 0.6, accuracy: 0.001)
+            XCTAssertEqual(driver.isMoving(key), !reduceMotion)
             state.progress = 0.2
             try await Task.sleep(for: .milliseconds(80))
-            XCTAssertEqual(driver.progress, 0.2, accuracy: 0.001)
+            XCTAssertEqual(driver.progress, reduceMotion ? 0 : 0.2, accuracy: 0.001)
+            XCTAssertEqual(driver.isMoving(key), !reduceMotion)
             state.progress = 1
         } else {
             withAnimation(.linear(duration: 0.45)) { state.presented = true }
             try await Task.sleep(for: .milliseconds(180))
-            XCTAssertTrue(driver.isMoving(key))
+            if reduceMotion {
+                XCTAssertFalse(driver.isMoving(key))
+                XCTAssertTrue(driver.progress == 0 || driver.progress == 1)
+            } else {
+                XCTAssertTrue(driver.isMoving(key))
+            }
         }
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(driver.progress, 1)
