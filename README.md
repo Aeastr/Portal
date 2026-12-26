@@ -25,7 +25,7 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-To try changes from all published Portal branches together, choose **Branch**
+To try changes integrated for the next release, choose **Branch**
 and enter `dev` in Xcode, or use this dependency in `Package.swift`:
 
 ```swift

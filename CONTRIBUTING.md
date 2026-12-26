@@ -57,10 +57,9 @@ If you have an idea for a new feature or enhancement:
    git clone https://github.com/aeastr/Portal.git
    cd Portal
    ```
-2. Switch to the intended target (`version/8` for the next major release, or
-   `main` for a compatible feature or fix), then create a working branch:
+2. For most changes, start a working branch from `dev`:
    ```bash
-   git switch version/8
+   git switch dev
    git switch -c feat/my-new-feature
    ```
 3. Make your changes. Follow the [Development Setup](#development-setup) and [Coding Guidelines](#coding-guidelines).
@@ -70,7 +69,7 @@ If you have an idea for a new feature or enhancement:
    feat: add a Lift placement option
    ```
 
-5. Push and open a pull request against the branch you started from.
+5. Push and select `dev` as the PR base for most changes. See [Branch Strategy](#branch-strategy) for other targets.
 
 ## Development Setup
 
@@ -127,10 +126,15 @@ clients use the package. [DocC catalog](Sources/Portal/Documentation.docc/Portal
 
 ### Branch Strategy
 
-`main` contains released code and compatible updates. Use short-lived
-`feat/<description>`, `fix/<description>`, `docs/<description>`, or
-`chore/<description>` branches. Branch names use lowercase words separated by
-hyphens. Open a pull request to the branch from which the work started.
+Most fixes and features target `dev`. Maintainers can merge several PRs there,
+test them together and make follow-up changes before opening a release PR
+from `dev` to `main`. Tag releases on `main`.
+
+Direct PRs to `main` are welcome when a change can ship independently, such
+as a hotfix or a documentation update. Start those branches from `main`.
+
+Use short-lived `feat/<description>`, `fix/<description>`, `docs/<description>`
+or `chore/<description>` branches with lowercase words separated by hyphens.
 
 Use a temporary `version/<major>` branch when several changes must be tested
 together for a major release. For example, create `version/8` from
@@ -140,28 +144,21 @@ PR from `version/8` to `main`, validate the merged revision, and tag it
 `8.0.0`. Retire `version/8` after the release. Create the next version branch
 only when that release cycle begins.
 
-For minor and patch releases, branch from `main` and open a PR back to
-`main`. Port applicable changes into the active `version/<major>` branch so the
-next release keeps them. Include the checks run, results, and compatibility
-impact in each PR. `main` requires PRs; force pushes and branch deletion are
-blocked. The current rules require zero approving reviews.
+Port relevant fixes to any active `version/<major>` branch in a separate PR.
 
 ### Testing with dev
 
-Point a test app at [`dev`](README.md#installation) to try changes from
-multiple branches together. Keep opening PRs against `main` or the relevant
-version branch. Release from `main`.
+Point a test app at [`dev`](README.md#installation) to try changes that have
+landed together. To test an open PR separately, use its branch or commit.
 
 [Sync dev](https://github.com/Aeastr/Portal/actions/workflows/sync-dev.yml)
-merges `main` first, then the remaining branches in this repository. It runs
-on pushes outside `dev` and checks twice an hour for pushes to older branches
-that lack the workflow. You can also run it manually from Actions.
+merges `main` into `dev` after each push to `main`, including releases and
+direct fixes. Feature and version branches stay separate until merged.
+Maintainers can also run the workflow manually from `main`.
 
-The workflow pushes once all merges succeed. If a merge conflicts, `dev`
-stays at its previous revision. Check the failed run for the branch and files,
-resolve the conflict on a local copy of `dev`, push it and rerun the workflow.
-Deleting a branch leaves its merged changes in `dev`. Revert them explicitly
-if you want to remove them.
+If a merge conflicts, the workflow leaves `dev` unchanged. Resolve the
+conflict by merging `main` into a working branch based on `dev` and opening
+a PR to `dev`.
 
 ### Development Snapshots
 
@@ -196,8 +193,9 @@ tests, examples or CI can wait for the next package release.
 
 ### Official Releases
 
-1. Open a PR to `main` from the working branch or the active `version/<major>`
-   branch. Include the proposed version and explain the compatibility impact.
+1. Normally, open a release PR from `dev` to `main`. For a separate major
+   release, use the active `version/<major>` branch. Include the proposed
+   version and explain the compatibility impact.
 2. Check the package tests, example app, supported deployment targets, README
    and migration guide. Merge once validation and review are complete.
 3. Validate the merged revision and tag it with the selected version. Draft a
@@ -217,9 +215,10 @@ For regular PRs (bug fixes, features):
 
 ## Continuous Integration
 
-SwiftLint and Build run on pull requests to `main` and `version/<major>`.
-Tests run after a successful Build workflow. Record local checks on release
-PRs. The Version Snapshot workflow creates a timestamped prerelease when a PR
+The macOS, SwiftLint and Build workflows target PRs to `dev`, `main` and
+`version/<major>`. When enabled, Tests follows a successful Build.
+Record local checks on release
+The Version Snapshot workflow creates a timestamped prerelease when a PR
 merges into a version branch.
 
 ### Snapshot Recovery
