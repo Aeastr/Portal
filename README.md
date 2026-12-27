@@ -14,7 +14,9 @@
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
   <img src="https://img.shields.io/badge/macOS-15%2B-007AFF?style=flat" alt="Lift and shared elements support macOS 15 or later">
   <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
-  <a href="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml/badge.svg" alt="SwiftLint"></a>
+  <br>
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=main&amp;event=push&amp;label=Release" alt="Release branch (main) CI for iOS and macOS"></a>
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Adev+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=dev&amp;event=push&amp;label=Dev" alt="Development branch CI for iOS and macOS"></a>
 </p>
 
 ## Installation

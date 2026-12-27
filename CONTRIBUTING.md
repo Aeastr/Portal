@@ -227,8 +227,13 @@ For regular PRs (bug fixes, features):
 
 ## Continuous Integration
 
-The macOS, SwiftLint and Build workflows target PRs to `dev`, `main` and
-`version/<major>`. When enabled, Tests follows a successful Build.
+CI and SwiftLint run on PRs to `dev`, `main` and `version/<major>`.
+CI also runs on pushes to `main` and `dev` and can be started manually.
+The README badges show the latest push checks for Release (`main`) and Dev
+(`dev`). Each requires both parallel jobs to pass. The iOS job runs
+`xcodebuild test` on a simulator and saves the test results. The macOS job
+runs `swift test -c release` and builds both Mac examples.
+
 Record local checks on release PRs.
 The Version Snapshot workflow creates a timestamped prerelease when a PR
 merges into a version branch.
