@@ -76,6 +76,21 @@ public final class LiftGeometry {
     }
 }
 
+/// Resolves the nearest lift's geometry inside its hosted SwiftUI subtree.
+@available(iOS 16.0, *)
+public struct LiftGeometryReader<Content: View>: View {
+    @Environment(\.liftGeometry) private var geometry
+    private let content: @MainActor (LiftGeometry) -> Content
+
+    init(content: @escaping @MainActor (LiftGeometry) -> Content) {
+        self.content = content
+    }
+
+    public var body: some View {
+        if let geometry { content(geometry) }
+    }
+}
+
 @available(iOS 16.0, *)
 private struct LiftGeometryKey: EnvironmentKey {
     static let defaultValue: LiftGeometry? = nil

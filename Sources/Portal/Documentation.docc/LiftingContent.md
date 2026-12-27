@@ -153,7 +153,19 @@ presentation. Set the lift's binding to close just the lift.
 
 ## Inline geometry for custom UIKit content
 
-Lift supplies `EnvironmentValues.liftGeometry` to its content automatically. A
+On iOS the content closure can accept the inline geometry directly. Pass a
+frame lookup to a control that needs to track its original touch area during a drag.
+
+```swift
+Lift(isPresented: $expanded) { geometry in
+    MyControl(sourceFrame: { view in
+        geometry.sourceFrame(in: view, presentation: true)
+    })
+}
+```
+
+The zero-argument closure still works. Lift also supplies the same geometry through
+`EnvironmentValues.liftGeometry`. A
 `UIViewRepresentable` can read `context.environment.liftGeometry` and call
 `sourceFrame(in: view)` to convert the original inline bounds into its own coordinate
 space, including while it is lifted. Use this model geometry to calculate layout

@@ -1,4 +1,5 @@
 #if canImport(UIKit)
+import SwiftUI
 import UIKit
 import XCTest
 @testable import Portal
@@ -6,6 +7,37 @@ import XCTest
 @available(iOS 16.0, *)
 @MainActor
 final class LiftGeometryTests: XCTestCase {
+    func testContentBuilderReceivesTheHostedGeometry() throws {
+        var received: LiftGeometry?
+        var inherited: LiftGeometry?
+        let lift = Lift(isPresented: .constant(false)) { geometry in
+            GeometryProbe { environment in
+                received = geometry
+                inherited = environment
+            }
+        }
+        let host = UIHostingController(rootView: lift.frame(width: 100, height: 48))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        host.view.layoutIfNeeded()
+        let geometry = try XCTUnwrap(received)
+        XCTAssertTrue(geometry === inherited)
+        XCTAssertNotNil(geometry.sourceView)
+    }
+
+    private struct GeometryProbe: UIViewRepresentable {
+        let report: (LiftGeometry?) -> Void
+
+        func makeUIView(context: Context) -> UIView { UIView() }
+
+        func updateUIView(_ view: UIView, context: Context) {
+            report(context.environment.liftGeometry)
+        }
+    }
+
     func testConversionFollowsInlineLayoutWhileDestinationIsElsewhere() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let parent = UIView(frame: CGRect(x: 40, y: 60, width: 200, height: 300))
