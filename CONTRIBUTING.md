@@ -71,6 +71,18 @@ If you have an idea for a new feature or enhancement:
 
 5. Push and select `dev` as the PR base for most changes. See [Branch Strategy](#branch-strategy) for other targets.
 
+## AI-Assisted Contributions
+
+You're welcome to use AI tools when contributing to Portal. Please review
+what you submit. You should be able to explain why the change works or show
+how you verified it with tests or hands-on checks.
+
+In your PR, describe what you checked, what you observed, and anything
+you're still unsure about. For example, if you fixed a transition glitch,
+include the steps you used to reproduce it and what happened after the fix.
+
+Sharing how you used AI and what worked well is welcome, but entirely optional.
+
 ## Development Setup
 
 Use Xcode 27.1 or later for iOS builds. The package manifest uses Swift tools 6.2.
