@@ -7,6 +7,7 @@ struct SharedElementPageProgress {
     private(set) var endFrame: CGRect?
     /// The first interactive sample, until a later one shows what its model meant.
     private var unconfirmed: (model: CGRect, percentComplete: Double, visibleDistance: Double)?
+    private var previousVisibleFrame: CGRect?
 
     init(startFrame: CGRect) { self.startFrame = startFrame }
 
@@ -27,6 +28,7 @@ struct SharedElementPageProgress {
                 // In that case the measured model is the only usable endpoint.
                 if estimate.size.width > 0, estimate.size.height > 0 {
                     end = estimate
+                    previousVisibleFrame = visibleFrame
                     unconfirmed = (modelFrame, percentComplete, distance(startFrame, visibleFrame))
                 } else {
                     end = modelFrame
@@ -57,13 +59,26 @@ struct SharedElementPageProgress {
                 if first.visibleDistance <= travel * first.percentComplete + 0.5 {
                     endFrame = first.model
                 }
-            } else if expected > 1 {
+            } else if expected > 1 || isPausedScrub(model: first.model, visible: visibleFrame,
+                                                     percentComplete: percentComplete) {
                 endFrame = first.model
                 unconfirmed = nil
+            } else {
+                previousVisibleFrame = visibleFrame
             }
         }
         guard let endFrame else { return nil }
         return PresentationGeometry.progress(from: vector(startFrame), to: vector(endFrame), current: vector(visibleFrame))
+    }
+
+    // A stationary finger gives us no second gesture fraction. Wait for two
+    // identical presentation frames at the scrub position so a smoothing
+    // spring passing through that position doesn't change the endpoint.
+    private func isPausedScrub(model: CGRect, visible: CGRect, percentComplete: Double) -> Bool {
+        guard visible == previousVisibleFrame, percentComplete > 0, percentComplete < 1,
+              distance(startFrame, visible) > 0.5, distance(visible, model) > 0.5 else { return false }
+        let scrub = PresentationGeometry.interpolate(from: startFrame, to: model, progress: percentComplete)
+        return distance(visible, scrub) <= 0.5
     }
 
     private func distance(_ first: CGRect, _ second: CGRect) -> Double {

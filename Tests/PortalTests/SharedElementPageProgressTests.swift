@@ -92,6 +92,34 @@ final class SharedElementPageProgressTests: XCTestCase {
         XCTAssertEqual(page.endFrame, end)
     }
 
+    func testPausedScrubTracksTheSettledPageThroughCancellation() throws {
+        let start = frame(x: 0)
+        let end = frame(x: 393)
+        var page = SharedElementPageProgress(startFrame: start)
+        let percent = 0.13825
+        _ = page.sample(modelFrame: end, visibleFrame: start, isInteractive: true, percentComplete: percent)
+        let paused = frame(x: 54.3333366)
+        for _ in 0..<2 {
+            _ = page.sample(modelFrame: end, visibleFrame: paused, isInteractive: true, percentComplete: percent)
+        }
+        XCTAssertEqual(page.endFrame, end)
+        let held = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: paused,
+                                             isInteractive: true, percentComplete: percent))
+        XCTAssertEqual(held, percent, accuracy: 0.00001)
+        let returning = try XCTUnwrap(page.sample(modelFrame: start, visibleFrame: frame(x: 39.3),
+                                                  isInteractive: false, percentComplete: percent))
+        XCTAssertEqual(returning, 0.1, accuracy: 0.000001)
+    }
+
+    func testSmoothingSpringPassingThroughScrubPositionDoesNotChangeTravel() throws {
+        var page = SharedElementPageProgress(startFrame: frame(x: 0))
+        for x in [0.0, 16, 28, 40, 40] {
+            let progress = try XCTUnwrap(page.sample(modelFrame: frame(x: 40), visibleFrame: frame(x: x),
+                                                     isInteractive: true, percentComplete: 0.4))
+            XCTAssertEqual(progress, x / 100, accuracy: 0.000001)
+        }
+    }
+
     func testScrubbedAnimationMayLeaveInAnyDirectionOrScale() throws {
         let start = frame(x: 0)
         let ends = [start.offsetBy(dx: 0, dy: 678), start.offsetBy(dx: -466, dy: 0), start.offsetBy(dx: 186.4, dy: 0),
