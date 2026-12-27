@@ -70,11 +70,29 @@ enum LiftAvoidanceResolver {
         }
     }
 
+    static func measurement(_ policy: LiftAvoidanceConfiguration, in surface: UIView, window: UIWindow,
+                            source: CGRect) -> (bounds: CGRect, divisions: [CGRect]) {
+        var bounds = surface.bounds
+        var divisions: [CGRect] = []
+        if policy.areas.contains(.safeArea) {
+            bounds = bounds.intersection(window.convert(window.safeAreaLayoutGuide.layoutFrame, to: surface))
+        }
+        if #available(iOS 27.1, *), policy.areas.contains(.displayDivisions) {
+            divisions = surface.reservedRegions(kind: .division).filter(\.isActive).map { region in
+                PresentationInsets(top: positive(region.margins.top), left: positive(region.margins.left),
+                                   bottom: positive(region.margins.bottom), right: positive(region.margins.right))
+                    .outset(region.frame)
+            }
+            bounds = PresentationPlacement.pane(containing: source, inside: bounds, divisions: divisions)
+        }
+        let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        return (insets(policy.edgeInsets, rtl: rtl).inset(bounds), divisions)
+    }
+
     static func resolve(_ policy: LiftAvoidanceConfiguration, in surface: UIView, window: UIWindow,
                         source: CGRect, contentSize: CGSize, tabBars: [CGRect] = []) -> Layout {
-        let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let limits = measurement(policy, in: surface, window: window, source: source)
         let gap = positive(policy.clearance)
-        var bounds = surface.bounds
         var obstacles = policy.excludedRects.map { window.convert($0, to: surface) }
         var preferredMovementAxis: PresentationPlacement.MovementAxis?
         if policy.areas.contains(.tabBar) {
@@ -86,9 +104,6 @@ enum LiftAvoidanceResolver {
             }) {
                 preferredMovementAxis = .vertical
             }
-        }
-        if policy.areas.contains(.safeArea) {
-            bounds = bounds.intersection(window.convert(window.safeAreaLayoutGuide.layoutFrame, to: surface))
         }
         if policy.areas.contains(.statusArea), let scene = window.windowScene {
             if let bar = scene.statusBarManager?.statusBarFrame, PresentationGeometry.isUsable(bar) {
@@ -123,25 +138,16 @@ enum LiftAvoidanceResolver {
                         .outset(region.frame)
                 }
             }
-            if policy.areas.contains(.displayDivisions) {
-                let divisions = surface.reservedRegions(kind: .division).filter(\.isActive).map { region in
-                    PresentationInsets(top: positive(region.margins.top), left: positive(region.margins.left),
-                                       bottom: positive(region.margins.bottom), right: positive(region.margins.right))
-                        .outset(region.frame)
-                }
-                bounds = PresentationPlacement.pane(containing: source, inside: bounds, divisions: divisions)
-                obstacles += divisions
-            }
         }
+        obstacles += limits.divisions
         if policy.areas.contains(.keyboard) {
             let keyboard = surface.keyboardLayoutGuide.layoutFrame
             if keyboard.height > window.safeAreaInsets.bottom && keyboard.intersects(surface.bounds) {
                 obstacles.append(keyboard)
             }
         }
-        bounds = insets(policy.edgeInsets, rtl: rtl).inset(bounds)
         obstacles = obstacles.filter(PresentationGeometry.isUsable).map { $0.insetBy(dx: -gap, dy: -gap) }
-        return Layout(bounds: bounds, obstacles: obstacles, preferredMovementAxis: preferredMovementAxis)
+        return Layout(bounds: limits.bounds, obstacles: obstacles, preferredMovementAxis: preferredMovementAxis)
     }
 
     private static func positive(_ value: CGFloat) -> CGFloat { value.isFinite ? max(0, value) : 0 }

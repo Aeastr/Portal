@@ -11,7 +11,11 @@ final class SharedElementTransition {
         let cancelled: Bool
     }
 
-    let coordinator: any UIViewControllerTransitionCoordinator
+    // A flight can wait for a pop after UIKit has finished the push. Only
+    // these snapshots are valid for that handoff.
+    let presentationStyle: UIModalPresentationStyle
+    let coordinatorIdentifier: String
+    private(set) var activeCoordinator: (any UIViewControllerTransitionCoordinator)?
     private let probe = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
     private let displayLink = PresentationDisplayLink()
     private var motion: LayerMotion?
@@ -34,16 +38,18 @@ final class SharedElementTransition {
     private(set) var settlement: Settlement?
 
     init(coordinator: any UIViewControllerTransitionCoordinator) {
-        self.coordinator = coordinator
+        activeCoordinator = coordinator
+        presentationStyle = coordinator.presentationStyle
+        coordinatorIdentifier = PortalDiagnosticsRecorder.identifier(coordinator as AnyObject)
         observedInteraction = coordinator.initiallyInteractive || coordinator.isInteractive
-        if coordinator.presentationStyle == .none,
+        if presentationStyle == .none,
            let view = coordinator.view(forKey: .from), let window = view.window {
             let startFrame = view.convert(view.bounds, to: window)
             if PresentationGeometry.isUsable(startFrame) {
                 pageMotion = PageMotion(view: view, window: window,
                                         progress: SharedElementPageProgress(startFrame: startFrame))
             }
-        } else if [.pageSheet, .formSheet].contains(coordinator.presentationStyle),
+        } else if [.pageSheet, .formSheet].contains(presentationStyle),
                   let view = coordinator.view(forKey: .from), let window = view.window {
             // On dismissal, UIKit exposes the sheet itself as the departing
             // view. Keep its resting top and full offscreen travel throughout
@@ -52,7 +58,7 @@ final class SharedElementTransition {
                                       progress: SharedElementSheetProgress(restingFrame: view.convert(view.bounds, to: window),
                                                                            containerFrame: window.bounds))
         }
-        for layer in candidateLayers() {
+        for layer in candidateLayers(in: coordinator) {
             baseline[ObjectIdentifier(layer)] = Dictionary(uniqueKeysWithValues: Self.paths.compactMap { path in
                 Self.vector(layer.value(forKeyPath: path)).map { (path, $0) }
             })
@@ -60,11 +66,12 @@ final class SharedElementTransition {
     }
 
     func start() {
+        guard let coordinator = activeCoordinator else { return }
         PortalDiagnosticsRecorder.record("transitionStart", [
-            "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject),
+            "coordinator": coordinatorIdentifier,
             "animated": coordinator.isAnimated, "initiallyInteractive": coordinator.initiallyInteractive,
             "interactive": coordinator.isInteractive, "duration": coordinator.transitionDuration,
-            "presentationStyle": coordinator.presentationStyle.rawValue,
+            "presentationStyle": presentationStyle.rawValue,
             "from": PortalDiagnosticsRecorder.view(coordinator.view(forKey: .from)),
             "to": PortalDiagnosticsRecorder.view(coordinator.view(forKey: .to)),
             "container": PortalDiagnosticsRecorder.view(coordinator.containerView)])
@@ -75,19 +82,21 @@ final class SharedElementTransition {
         // The probe is inside UIKit's transition container. It is a backup for
         // transitions whose animators do not expose a geometric layer animation.
         let accepted = coordinator.animate(alongsideTransition: { [weak self] _ in
-            guard let self else { return }
+            guard let self, self.result == nil else { return }
             self.probeHasRun = true
             self.probe.center.x = 1_000
         }, completion: { [weak self] context in
-            self?.finish(cancelled: context.isCancelled)
+            guard let self, self.result == nil else { return }
+            self.finish(cancelled: context.isCancelled)
         })
         PortalDiagnosticsRecorder.record("probeRegistered", [
-            "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject), "accepted": accepted])
+            "coordinator": coordinatorIdentifier, "accepted": accepted])
+        guard result == nil else { return }
         coordinator.notifyWhenInteractionChanges { [weak self] context in
-            guard let self else { return }
+            guard let self, self.result == nil else { return }
             self.interactionChanged(context)
             PortalDiagnosticsRecorder.record("interactionChanged", [
-                "coordinator": PortalDiagnosticsRecorder.identifier(self.coordinator as AnyObject),
+                "coordinator": self.coordinatorIdentifier,
                 "cancelled": context.isCancelled, "interactive": context.isInteractive,
                 "percentComplete": PortalDiagnosticsRecorder.number(Double(context.percentComplete)),
                 "progress": PortalDiagnosticsRecorder.number(self.progress),
@@ -113,14 +122,14 @@ final class SharedElementTransition {
     func trackSheetDismissal() {
         // The flight knows whether this endpoint is returning. A sheet
         // presentation may also expose its presenting controller as `.from`.
-        guard coordinator.presentationStyle == .pageSheet || coordinator.presentationStyle == .formSheet else { return }
+        guard presentationStyle == .pageSheet || presentationStyle == .formSheet else { return }
         tracksSheetDismissal = true
     }
 
     /// The actual page animation takes precedence over the alongside probe.
     /// UIKit can implement its animator with Core Animation rather than UIView.
     func sample() {
-        guard result == nil else { return }
+        guard let coordinator = activeCoordinator else { return }
         // Also handle a coordinator captured just after the release notification.
         if observedInteraction != coordinator.isInteractive {
             interactionChanged(coordinator)
@@ -131,7 +140,7 @@ final class SharedElementTransition {
         sheetSample = tracksSheetDismissal ? sheetMotion?.sample(interactive: coordinator.isInteractive, cancelled: coordinator.isCancelled) : nil
         if sheetSample != nil { followsSheet = true }
         if motion == nil, !followsPage, !followsSheet {
-            motion = findMotion()
+            motion = findMotion(in: coordinator)
             if let motion {
                 let origin = motion.layer.flatMap { baseline[ObjectIdentifier($0)]?[motion.path] }
                 let startsAtOrigin = origin.map { start in
@@ -139,9 +148,9 @@ final class SharedElementTransition {
                 } ?? false
                 playhead.selectLayer(startsAtTransitionOrigin: startsAtOrigin)
                 PortalDiagnosticsRecorder.record("motionSelected", [
-                    "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject),
+                    "coordinator": coordinatorIdentifier,
                     "motion": motion.diagnostics,
-                    "candidates": candidateLayers().map { layer in
+                    "candidates": candidateLayers(in: coordinator).map { layer in
                         ["id": PortalDiagnosticsRecorder.identifier(layer),
                          "class": String(describing: type(of: layer)),
                          "animations": (layer.animationKeys() ?? []).map { key in
@@ -163,13 +172,13 @@ final class SharedElementTransition {
             playhead.sample(layer: motionProgress, probe: probeHasRun ? probeProgress : nil,
                             interactive: coordinator.isInteractive ? Double(coordinator.percentComplete) : nil,
                             openingSheet: !tracksSheetDismissal && !coordinator.initiallyInteractive &&
-                                [.pageSheet, .formSheet].contains(coordinator.presentationStyle))
+                                [.pageSheet, .formSheet].contains(presentationStyle))
         }
         let now = CACurrentMediaTime()
         if now - lastDiagnosticSample > 0.001 {
             lastDiagnosticSample = now
             PortalDiagnosticsRecorder.record("transitionFrame", [
-                "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject),
+                "coordinator": coordinatorIdentifier,
                 "progress": PortalDiagnosticsRecorder.number(progress), "progressSource": playhead.source.rawValue,
                 "layerRange": [playhead.layerRange.start, playhead.layerRange.end].map(PortalDiagnosticsRecorder.number),
                 "percentComplete": PortalDiagnosticsRecorder.number(Double(coordinator.percentComplete)),
@@ -211,8 +220,9 @@ final class SharedElementTransition {
         guard result == nil else { return }
         completionProgress = progress
         result = cancelled
+        activeCoordinator = nil
         PortalDiagnosticsRecorder.record("transitionFinish", [
-            "coordinator": PortalDiagnosticsRecorder.identifier(coordinator as AnyObject),
+            "coordinator": coordinatorIdentifier,
             "cancelled": cancelled, "progress": PortalDiagnosticsRecorder.number(progress)])
         playhead.finish(cancelled: cancelled)
         displayLink.stop()
@@ -224,7 +234,7 @@ final class SharedElementTransition {
         for callback in callbacks { callback(cancelled) }
     }
 
-    private func candidateLayers() -> [CALayer] {
+    private func candidateLayers(in coordinator: any UIViewControllerTransitionCoordinator) -> [CALayer] {
         var result: [CALayer] = []
         var seen: Set<ObjectIdentifier> = []
         for key in [UITransitionContextViewKey.to, .from] {
@@ -238,9 +248,9 @@ final class SharedElementTransition {
         return result
     }
 
-    private func findMotion() -> LayerMotion? {
+    private func findMotion(in coordinator: any UIViewControllerTransitionCoordinator) -> LayerMotion? {
         var best: LayerMotion?
-        for layer in candidateLayers() {
+        for layer in candidateLayers(in: coordinator) {
             for key in layer.animationKeys() ?? [] {
                 guard let animation = layer.animation(forKey: key) else { continue }
                 for property in Self.propertyAnimations(in: animation) {

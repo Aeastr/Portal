@@ -9,9 +9,11 @@ struct ExampleDateWheelGeometry {
 
     /// `selectionOffset` is the final displacement from the expanded control's
     /// centre, measured in the unscaled host's coordinate space.
-    init(vertical: Bool, progress: CGFloat, selectionOffset: CGFloat = 0) {
-        size = CGSize(width: 48 + (vertical ? 22 : 270) * progress,
-                      height: 48 + (vertical ? 270 : 22) * progress)
+    init(vertical: Bool, progress: CGFloat, selectionOffset: CGFloat = 0, expandedSize: CGSize? = nil) {
+        let target = expandedSize.map { CGSize(width: $0.width / 1.05, height: $0.height / 1.05) }
+            ?? CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
+        size = CGSize(width: 48 + (target.width - 48) * progress,
+                      height: 48 + (target.height - 48) * progress)
         scale = 1 + 0.05 * progress
         let length = vertical ? size.height : size.width
         let thickness = vertical ? size.width : size.height

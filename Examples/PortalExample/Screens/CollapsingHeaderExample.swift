@@ -26,19 +26,22 @@ private struct CollapsingHeaderDemo: View {
     @State private var accessoryLayout: CollapsingHeaderAccessoryLayout = .vertical
     @State private var largeImage = false
     @State private var longTitle = false
+    @State private var showsSubtitle = false
 
-    
     var body: some View {
         NavigationStack {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 24) {
                         CollapsingHeader(longTitle ? "Photos from all our favourite places" : "Photos",
-                                         subtitle: "My Collection", compact: compact, layout: accessoryLayout) {
+                                         subtitle: "My Collection", navigationSubtitle: showsSubtitle ? "20 collections" : nil,
+                                         compact: compact, layout: accessoryLayout) {
                             Image(systemName: "photo.on.rectangle.angled")
                                 .font(.system(size: largeImage ? 128 : 64))
                                 .foregroundStyle(.blue)
                         }
+                        .titleFonts(expanded: UIFont.preferredFont(forTextStyle: .title1),
+                                    compact: UIFont.preferredFont(forTextStyle: .headline), minimumScaleFactor: 1)
                         .padding(.top, 24)
                         .id("header")
 
@@ -62,6 +65,8 @@ private struct CollapsingHeaderDemo: View {
                                 .pickerStyle(.segmented)
                             }
                             Toggle("Long title", isOn: $longTitle)
+                            Toggle("Navigation subtitle", isOn: $showsSubtitle)
+                                .disabled(compact == .accessory)
                             Toggle("Larger image", isOn: $largeImage)
                             Text("Scroll partway, open a collection, then swipe back and cancel to check the header follows its page.")
                                 .font(.subheadline)
@@ -118,6 +123,11 @@ private struct CollapsingHeaderCollection: View {
                 CollapsingHeader("Collection \(index + 1)", subtitle: "A header owned by this page", compact: .titleAndAccessory) {
                     Image(systemName: "photo.stack.fill")
                         .font(.system(size: 80))
+                        .foregroundStyle(.orange)
+                }
+                .titleView {
+                    Text("Collection \(index + 1)")
+                        .font(.system(.title, design: .rounded, weight: .bold))
                         .foregroundStyle(.orange)
                 }
                 .padding(.top, 24)

@@ -1,5 +1,6 @@
-#if canImport(UIKit)
+#if canImport(UIKit) || os(macOS)
 import SwiftUI
+#if canImport(UIKit)
 import UIKit
 
 /// Selects which inline endpoint receives the fade when movement ends.
@@ -42,11 +43,15 @@ public extension View {
     func sharedElementFade(_ mode: SharedElementFade) -> some View {
         environment(\.portalSharedElementFade, mode)
     }
+}
+#endif
 
+@available(iOS 16, macOS 15, *)
+public extension View {
     /// Marks the departing element. Match its identifier and namespace at the destination.
     ///
-    /// The owning window supplies the presentation layer automatically. Navigation and
-    /// presentation lifecycles drive movement, including interactive cancellation.
+    /// Use an explicit transition for custom presentations. On iOS, native
+    /// navigation drives movement automatically when no driver is provided.
     /// By default, the source stays hidden while its destination is presented. Set
     /// `hidesWhilePresented` to `false` to reveal it after the opening animation.
     /// Both endpoints are hidden during the transition itself.
@@ -62,13 +67,16 @@ public extension View {
     }
 }
 
-@available(iOS 16.0, *)
+@available(iOS 16, macOS 15, *)
 struct SharedElementKey: Hashable {
     let id: AnyHashable
     let namespace: Namespace.ID
 }
 
 enum SharedElementRole { case source, destination }
+#endif
+
+#if canImport(UIKit)
 
 @available(iOS 16.0, *)
 struct SharedElementRepresentable<Content: View>: UIViewControllerRepresentable {
@@ -122,11 +130,30 @@ protocol SharedElementEndpoint: AnyObject {
 
 @available(iOS 16.0, *)
 @MainActor
-final class SharedElementController<Content: View>: HostedContentController<HostedContentRoot<Content>>, SharedElementEndpoint {
+final class SharedElementController<Content: View>: HostedContentController<HostedContentRoot<Content>>, SharedElementEndpoint, DrivenEndpoint {
     private(set) var key: SharedElementKey
     private(set) var role: SharedElementRole
     private(set) var hidesWhilePresented: Bool
     private var registry: SharedElementRegistry?
+    private var explicitVisibility: SharedElementVisibility.Lease?
+    var windowID: ObjectIdentifier? { anchor.window.map(ObjectIdentifier.init) }
+
+    func endpointFrame(screen: Bool) -> CGRect { anchor.convert(anchor.bounds, to: anchor.window) }
+
+    func setTransitionHidden(_ hidden: Bool) {
+        if hidden {
+            if explicitVisibility == nil { explicitVisibility = visibility.hide() }
+        } else {
+            explicitVisibility?.release()
+            explicitVisibility = nil
+        }
+    }
+
+    func makeFlight(from source: any DrivenEndpoint, screen: Bool) -> (any DrivenFlight)? {
+        guard let window = anchor.window, !isFloating else { return nil }
+        return UIKitDrivenFlight(endpoint: self, window: window)
+    }
+
     var lastFrame: CGRect = .null
     var controller: UIViewController { self }
     var hostedView: UIView { hosting.view }
@@ -187,10 +214,12 @@ final class SharedElementController<Content: View>: HostedContentController<Host
         guard self.key != key || self.role != role else {
             if self.hidesWhilePresented != hidesWhilePresented {
                 self.hidesWhilePresented = hidesWhilePresented
+                ElementDriver.refresh(key)
                 registry?.sourceVisibilityChanged(self)
             }
             return
         }
+        ElementDriver.unregister(self)
         registry?.unregister(self, returning: false)
         self.key = key
         self.role = role
@@ -201,13 +230,14 @@ final class SharedElementController<Content: View>: HostedContentController<Host
     }
 
     private func windowChanged() {
-        if anchor.window != nil { register() }
+        if anchor.window != nil { register() } else { ElementDriver.unregister(self) }
         // Keep a departing endpoint registered through the UIKit transition.
         // SwiftUI's dismantle callback releases it when its actual lifetime ends.
     }
 
     private func register() {
         guard let window = anchor.window else { return }
+        ElementDriver.register(self)
         let next = SharedElementRegistry.registry(for: window)
         if let previous = registry, previous !== next {
             previous.unregister(self, returning: false)
@@ -225,10 +255,12 @@ final class SharedElementController<Content: View>: HostedContentController<Host
                 lastFrame = anchor.convert(anchor.bounds, to: window)
             }
         }
+        ElementDriver.refresh(key)
         registry?.geometryChanged(self)
     }
 
     func dismantle() {
+        ElementDriver.unregister(self)
         registry?.unregister(self, returning: true)
         registry = nil
     }
