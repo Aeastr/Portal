@@ -51,8 +51,6 @@ Upgrading from 6.1? Replace the separate products with `Portal`, then update you
 | [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
 | [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
 
-[Mac examples](Examples/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
-
 ## Lift
 
 <p align="center">
@@ -71,7 +69,7 @@ Lift(isPresented: $expanded) {
 .liftDismissal(.outsideInteraction)
 ```
 
-[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md)
+[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md) · [Mac Lift example →](Examples/MacLift/README.md)
 
 ## Shared elements
 
@@ -97,7 +95,7 @@ var body: some View {
 }
 ```
 
-[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md) · [Custom transitions →](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ### macOS menu bar
 
@@ -125,7 +123,7 @@ NavigationStack {
 ## Documentation
 
 - [Component guides and API reference](Sources/Portal/Documentation.docc/Portal.md) — build documentation in Xcode to browse the full reference.
-- [Example app](Examples/PortalExample/README.md)
+- [iOS example app](Examples/PortalExample/README.md) · [macOS examples](Examples/README.md#macos)
 - [Migrating from 6.1 to 7](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Contributing
