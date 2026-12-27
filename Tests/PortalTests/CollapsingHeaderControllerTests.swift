@@ -116,8 +116,8 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         scene.header.detach()
     }
 
-    @available(iOS 26.0, *)
     func testSwiftUIFontsResolveInTheUpdatedEnvironment() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Requires iOS 26") }
         let compact = Font.system(.headline, design: .rounded).weight(.semibold)
         let configuration = CollapsingHeader("Photos").titleFonts(expanded: .title, compact: compact).configuration
         let resolve = try XCTUnwrap(configuration.titleFonts)
@@ -157,8 +157,8 @@ final class CollapsingHeaderControllerTests: XCTestCase {
         scene.header.detach()
     }
 
-    @available(iOS 26.0, *)
-    func testNavigationSubtitleFallsBackToTheItemWithoutOverwritingIt() async {
+    func testNavigationSubtitleFallsBackToTheItemWithoutOverwritingIt() async throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Requires iOS 26") }
         let scene = Scene()
         scene.page.navigationItem.subtitle = "All photos"
         await scene.attach()
