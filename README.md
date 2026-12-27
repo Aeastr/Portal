@@ -13,6 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
   <img src="https://img.shields.io/badge/macOS-15%2B-007AFF?style=flat" alt="Lift and shared elements support macOS 15 or later">
+  <img src="https://img.shields.io/badge/visionOS-2%2B-007AFF?style=flat" alt="Spatial presentations support visionOS 2 or later">
   <img src="https://img.shields.io/badge/Xcode-27.2%2B-007AFF?style=flat" alt="Xcode 27.2 or later for iOS builds">
   <br>
   <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=main&amp;event=push&amp;label=Release" alt="Release branch (main) CI for iOS and macOS"></a>
@@ -39,17 +40,17 @@ the latest [development changes](CONTRIBUTING.md#testing-with-dev).
 
 Link the **Portal** product and add `import Portal`. Build with Xcode 27.2 or later for the iOS 27.2 SDK.
 
-The package declares iOS 12 and macOS 10.15 as its minimums. Apps targeting earlier versions than a component requires can guard its use with `#available`. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
+The package declares iOS 12, macOS 10.15 and visionOS 2 as its minimums. Apps targeting earlier versions than a component requires can guard its use with `#available`. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
 
 Upgrading from 6.1? Replace the separate products with `Portal`, then update your transition markers and headers. [Migration guide](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Components
 
-| Component | Use | iOS / iPadOS | macOS |
-| --- | --- | --- | --- |
-| [Lift](#lift) | Expand live content above its layout. | 16+ | 15+ |
-| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
-| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
+| Component | Use | iOS / iPadOS | macOS | visionOS |
+| --- | --- | --- | --- | --- |
+| [Lift](#lift) | Expand live content above its layout. | 16+ | 15+ | 2+ |
+| [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ | 2+ |
+| [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — | — |
 
 ## Lift
 
@@ -77,7 +78,7 @@ Lift(isPresented: $expanded) {
   <img src="assets/previews/morph.gif" alt="Portal transitioning album artwork from a grid into an album detail screen" width="600">
 </p>
 
-Give matching views the same ID and namespace. On iOS, navigation can drive the transition automatically. On either platform, use `.sharedElementTransition(isPresented: expanded, in: elements)` or supply `progress:` for custom presentations.
+Give matching views the same ID and namespace. On iOS, navigation can drive the transition automatically. On all supported platforms, use `.sharedElementTransition(isPresented: expanded, in: elements)` or supply `progress:` for custom presentations.
 
 ```swift
 @Namespace private var elements
@@ -96,6 +97,12 @@ var body: some View {
 ```
 
 [Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md) · [Custom transitions →](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
+
+### visionOS
+
+In a window, apply `.liftDepth(24)` to a Lift or `.sharedElementDepth(.arc(32))` to a pair’s common ancestor. Use `.liftOrnament` to move controls to a window edge and `LiftVolume` to present a separate 3D scene.
+
+[Spatial presentations](Sources/Portal/Documentation.docc/SpatialPresentations.md) · [Record shelf example](Examples/PortalExample/README.md#visionos-record-shelf)
 
 ### macOS menu bar
 

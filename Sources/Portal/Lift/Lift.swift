@@ -29,6 +29,10 @@ public struct Lift<Content: View>: View {
         self.content = LiftGeometryReader(content: content)
     }
 
+    #if os(visionOS)
+    @Environment(\.portalLiftDepth) private var depth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
     @Environment(\.liftDismissal) private var dismissal
     @Environment(\.liftPlacement) private var placement
     @Environment(\.liftAvoidance) private var avoidance
@@ -46,7 +50,12 @@ public struct Lift<Content: View>: View {
         LiftRepresentable(isPresented: $isPresented, content: content, boundary: boundary)
         #else
         let progress: CGFloat = isPresented ? 1 : 0
-        return LiftRepresentable(isPresented: $isPresented, content: content.background {
+        #if os(visionOS)
+        let presentedContent = content.offset(z: SpatialMotion.elevation(depth, presented: isPresented, reduceMotion: reduceMotion))
+        #else
+        let presentedContent = content
+        #endif
+        return LiftRepresentable(isPresented: $isPresented, content: presentedContent.background {
             if constrained == .always {
                 LiftMotion(progress: progress)
                     .allowsHitTesting(false)

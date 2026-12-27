@@ -17,7 +17,11 @@ public struct LiftAvoidance: OptionSet, Sendable {
     public static let safeArea = Self(rawValue: 1 << 4)
     /// Avoids visible tab bars while leaving space beside and between bars available.
     public static let tabBar = Self(rawValue: 1 << 5)
+    #if os(visionOS)
+    public static let automatic: Self = [.safeArea, .keyboard]
+    #else
     public static let automatic: Self = [.statusArea, .displayCutouts, .displayDivisions, .keyboard]
+    #endif
     public static let unrestricted: Self = []
 }
 
@@ -77,7 +81,7 @@ enum LiftAvoidanceResolver {
         if policy.areas.contains(.safeArea) {
             bounds = bounds.intersection(window.convert(window.safeAreaLayoutGuide.layoutFrame, to: surface))
         }
-        if #available(iOS 27.1, *), policy.areas.contains(.displayDivisions) {
+        if #available(iOS 27.1, visionOS 27.1, *), policy.areas.contains(.displayDivisions) {
             divisions = surface.reservedRegions(kind: .division).filter(\.isActive).map { region in
                 PresentationInsets(top: positive(region.margins.top), left: positive(region.margins.left),
                                    bottom: positive(region.margins.bottom), right: positive(region.margins.right))
@@ -107,13 +111,13 @@ enum LiftAvoidanceResolver {
         }
         if policy.areas.contains(.statusArea), let scene = window.windowScene {
             if let bar = scene.statusBarManager?.statusBarFrame, PresentationGeometry.isUsable(bar) {
-                if #available(iOS 26.0, *) {
+                if #available(iOS 26.0, visionOS 26.0, *) {
                     obstacles.append(surface.convert(bar, from: scene.effectiveGeometry.coordinateSpace))
                 } else {
                     obstacles.append(surface.convert(bar, from: scene.coordinateSpace))
                 }
             }
-            if #available(iOS 27.1, *) {
+            if #available(iOS 27.1, visionOS 27.1, *) {
                 // The intersection of the top and side bar exclusions describes
                 // floating status areas at the corners, without excluding the whole top edge.
                 let visibleSize = contentSize
@@ -130,7 +134,7 @@ enum LiftAvoidanceResolver {
                 }
             }
         }
-        if #available(iOS 27.1, *) {
+        if #available(iOS 27.1, visionOS 27.1, *) {
             if policy.areas.contains(.displayCutouts) {
                 obstacles += surface.reservedRegions(kind: .occlusion).filter(\.isActive).map { region in
                     PresentationInsets(top: positive(region.margins.top), left: positive(region.margins.left),

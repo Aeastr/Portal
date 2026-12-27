@@ -353,7 +353,9 @@ final class SharedElementRegistryTests: XCTestCase {
         }
         func viewController(forKey key: UITransitionContextViewControllerKey) -> UIViewController? { key == .from ? from : to }
         func view(forKey key: UITransitionContextViewKey) -> UIView? { key == .from ? from.view : to.view }
+        #if !os(visionOS)
         func notifyWhenInteractionEnds(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
+        #endif
         func notifyWhenInteractionChanges(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
     }
 }

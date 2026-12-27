@@ -1,6 +1,6 @@
 # Shared element transitions
 
-Mark corresponding views with the same ID and namespace. On iOS 16+ navigation can drive the transition automatically. On iOS 16+ and macOS 15+ you can supply state or progress.
+Mark corresponding views with the same ID and namespace. On iOS 16+ navigation can drive the transition automatically. On iOS 16+, macOS 15+ and visionOS 2+ you can supply state or progress. See <doc:SpatialPresentations> for depth along the path.
 
 ## Drive a custom transition
 

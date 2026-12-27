@@ -1,6 +1,6 @@
 # Portal examples
 
-[PortalExample](PortalExample/README.md) contains the iOS demos.
+[PortalExample](PortalExample/README.md) contains the iOS demos and the visionOS record shelf.
 
 ## macOS
 

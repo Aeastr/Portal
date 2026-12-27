@@ -103,6 +103,9 @@ private struct DriverProbe: DriverRepresentable {
 
 @available(iOS 16, macOS 15, *)
 @MainActor protocol DrivenFlight: AnyObject {
+    #if os(visionOS)
+    func setProgress(_ progress: CGFloat)
+    #endif
     func move(to frame: CGRect)
     func remove()
 }
@@ -186,6 +189,9 @@ private struct DriverProbe: DriverRepresentable {
                   let flight = flights[key] ?? destination.makeFlight(from: source, screen: screen)
             else { return restore() }
             flights[key] = flight
+            #if os(visionOS)
+            flight.setProgress(progress)
+            #endif
             flight.move(to: PresentationGeometry.interpolate(from: start, to: end, progress: progress))
         }
         source.setTransitionHidden(progress > 0 && (progress < 1 || source.hidesWhilePresented))

@@ -1,7 +1,24 @@
 # Portal Examples
 
 In Xcode 27.2 or later, open [PortalExample.xcworkspace](PortalExample.xcworkspace), choose the **PortalExample**
-scheme, and select an iPhone running iOS 16 or later.
+scheme, and select an iPhone running iOS 16 or later or Apple Vision Pro running visionOS 2 or later.
+
+## visionOS record shelf
+
+[SpatialRecords.swift](Screens/SpatialRecords.swift) uses the same album artwork as the iOS example.
+Select a record, then try these interactions.
+
+- Select **Level**, drag the slider and dismiss with **Done** or an outside interaction. Open it again to check the value. Resize the window with the control open.
+- Use **Show cover** and **Return** or scrub the artwork slider in both directions. Check the midpoint from an angle. With Reduce Motion enabled, the cover switches endpoints.
+- Start the silent playback timer and choose **Pin below**. Check that the timer continues in the bottom ornament. Choose **Dock** to return it to the window.
+- Choose **Inspect vinyl**, drag the record to rotate it, and close the volume with its system control. Check the source button resets. Try two different albums and close them independently.
+
+Build without a headset from the repository root.
+
+```sh
+xcodebuild -workspace Examples/PortalExample/PortalExample.xcworkspace \
+  -scheme PortalExample -destination 'generic/platform=visionOS' CODE_SIGNING_ALLOWED=NO build
+```
 
 ## Wheels
 

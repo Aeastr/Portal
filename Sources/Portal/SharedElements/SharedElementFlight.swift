@@ -321,9 +321,15 @@ final class SharedElementFlight {
 
     private func root(revision: Int) -> SharedElementTransitionRoot {
         let target = contentReturning ? (source ?? destination) : destination
+        var environment = revision == 0 || geometryOnly ? initialEnvironment : target.transitionEnvironment
+        #if os(visionOS)
+        // The destination owns the path in both directions, even when a different
+        // content type keeps the source representation on the canvas.
+        environment.portalFlightDepth = destination.transitionEnvironment.portalFlightDepth
+        #endif
         return SharedElementTransitionRoot(
             content: revision == 0 || geometryOnly ? initialContent! : target.transitionContent,
-            environment: revision == 0 || geometryOnly ? initialEnvironment : target.transitionEnvironment,
+            environment: environment,
             frame: renderedFrame, path: geometryPath, originalSize: geometryOnly ? startFrame.size : nil,
             contentAnimation: contentAnimation, geometryAnimation: geometryAnimation, revision: revision)
     }
@@ -464,6 +470,9 @@ private struct SharedElementTransitionRoot: View {
                     .animation(contentAnimation, value: revision)
                     .modifier(SharedElementAnimatedPlacement(
                         path: path, originalSize: originalSize, fraction: revision == 0 ? 0 : 1))
+                    #if os(visionOS)
+                    .environment(\.portalFlightDepth, environment.portalFlightDepth)
+                    #endif
                     .animation(geometryAnimation, value: revision)
             } else {
                 content
@@ -480,6 +489,10 @@ private struct SharedElementTransitionRoot: View {
 private struct SharedElementAnimatedPlacement: AnimatableModifier {
     let path: SharedElementFlightGeometry.Path
     let originalSize: CGSize?
+    #if os(visionOS)
+    @Environment(\.portalFlightDepth) private var depth
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
     nonisolated var fraction: Double
 
     nonisolated var animatableData: Double {
@@ -489,6 +502,9 @@ private struct SharedElementAnimatedPlacement: AnimatableModifier {
 
     func body(content: Content) -> some View {
         content.modifier(SharedElementPlacement(frame: path.frame(at: fraction), originalSize: originalSize))
+            #if os(visionOS)
+            .offset(z: depth.offset(at: fraction, reduceMotion: reduceMotion))
+            #endif
     }
 }
 

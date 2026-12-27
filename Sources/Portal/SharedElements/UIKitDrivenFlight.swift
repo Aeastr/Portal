@@ -14,6 +14,12 @@ import UIKit
         layer.install(.init(view: endpoint.hostedView, isInteractive: false, dismissal: [], dismiss: {}), id: id)
     }
 
+    #if os(visionOS)
+    func setProgress(_ progress: CGFloat) {
+        endpoint?.setFlightProgress(progress)
+    }
+    #endif
+
     func move(to frame: CGRect) {
         guard let endpoint else { return }
         let size = endpoint.anchor.bounds.size
@@ -27,6 +33,9 @@ import UIKit
     }
 
     func remove() {
+        #if os(visionOS)
+        endpoint?.setFlightProgress(0)
+        #endif
         layer.remove(id: id)
         endpoint?.returnInline()
     }

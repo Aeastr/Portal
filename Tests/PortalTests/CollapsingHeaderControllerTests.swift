@@ -1,4 +1,4 @@
-#if canImport(UIKit)
+#if canImport(UIKit) && !os(visionOS)
 import SwiftUI
 import UIKit
 import XCTest

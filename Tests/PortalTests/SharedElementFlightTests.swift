@@ -429,6 +429,29 @@ final class SharedElementFlightTests: XCTestCase {
         XCTAssertFalse(destination.hostedView.isHidden)
     }
 
+    #if os(visionOS)
+    func testDrivenFlightResetsDepthOnInterruption() {
+        let (window, source, destination) = endpoints()
+        var environment = EnvironmentValues()
+        environment.portalFlightDepth = .arc(32)
+        destination.hosting.rootView = HostedContentRoot(content: destination.hosting.rootView.content,
+                                                         environment: environment)
+        let driver = ElementDriver()
+        defer { driver.detach() }
+        withExtendedLifetime((window, source)) {
+            driver.update(destination.key.namespace, boundary: .window, progress: 0.5)
+            XCTAssertTrue(destination.isFloating)
+            XCTAssertEqual(destination.hosting.rootView.flightProgress, 0.5)
+            driver.update(destination.key.namespace, boundary: .window, progress: 0.25)
+            XCTAssertEqual(destination.hosting.rootView.flightProgress, 0.25)
+            driver.detach()
+            XCTAssertEqual(destination.hosting.rootView.flightProgress, 0)
+            XCTAssertFalse(destination.isFloating)
+            XCTAssertTrue(destination.hostedView.superview === destination.anchor)
+        }
+    }
+    #endif
+
     private func endpoints() -> (UIWindow, SharedElementController<AnyView>, SharedElementController<AnyView>) {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         let namespace = Namespace().wrappedValue
@@ -505,7 +528,9 @@ final class SharedElementFlightTests: XCTestCase {
             key == .from ? fromController : toController
         }
         func view(forKey key: UITransitionContextViewKey) -> UIView? { nil }
+        #if !os(visionOS)
         func notifyWhenInteractionEnds(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
+        #endif
         func notifyWhenInteractionChanges(_ handler: @escaping (any UIViewControllerTransitionCoordinatorContext) -> Void) {}
     }
 }

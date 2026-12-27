@@ -91,8 +91,11 @@ struct SharedElementRepresentable<Content: View>: UIViewControllerRepresentable 
     }
 
     func updateUIViewController(_ controller: SharedElementController<Content>, context: Context) {
-        controller.update(content: HostedContentRoot(content: content, environment: context.environment),
-                          transaction: context.transaction)
+        var root = HostedContentRoot(content: content, environment: context.environment)
+        #if os(visionOS)
+        root.flightProgress = controller.hosting.rootView.flightProgress
+        #endif
+        controller.update(content: root, transaction: context.transaction)
         controller.updateRegistration(key: key, role: role, hidesWhilePresented: hidesWhilePresented)
     }
 
@@ -124,6 +127,9 @@ protocol SharedElementEndpoint: AnyObject {
     var transitionEnvironment: EnvironmentValues { get }
     var appearanceTransition: (any UIViewControllerTransitionCoordinator)? { get }
     var enclosingTransition: (any UIViewControllerTransitionCoordinator)? { get }
+    #if os(visionOS)
+    func setFlightProgress(_ progress: CGFloat)
+    #endif
     func detachHostingForPresentation()
     func returnInline()
 }
@@ -153,6 +159,13 @@ final class SharedElementController<Content: View>: HostedContentController<Host
         guard let window = anchor.window, !isFloating else { return nil }
         return UIKitDrivenFlight(endpoint: self, window: window)
     }
+
+    #if os(visionOS)
+    func setFlightProgress(_ progress: CGFloat) {
+        guard hosting.rootView.flightProgress != progress else { return }
+        hosting.rootView.flightProgress = progress
+    }
+    #endif
 
     var lastFrame: CGRect = .null
     var controller: UIViewController { self }

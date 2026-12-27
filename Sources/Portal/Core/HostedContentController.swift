@@ -8,6 +8,9 @@ struct HostedContentRoot<Content: View>: View {
     let environment: EnvironmentValues
     var transaction: Transaction?
     var animationID: UUID?
+    #if os(visionOS)
+    var flightProgress: CGFloat = 0
+    #endif
     private let updateID = UUID()
 
     var body: some View {
@@ -20,6 +23,9 @@ struct HostedContentRoot<Content: View>: View {
                 content.environment(\.self, environment).ignoresSafeArea()
             }
         }
+        #if os(visionOS)
+        .offset(z: environment.portalFlightDepth.offset(at: flightProgress, reduceMotion: environment.accessibilityReduceMotion))
+        #endif
         // Root updates are evaluated outside the caller's withTransaction scope.
         // Key this to a root update so local state keeps its own animation behavior.
         .animation(transaction?.disablesAnimations == true ? nil : transaction?.animation,

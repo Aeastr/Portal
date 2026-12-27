@@ -1,4 +1,4 @@
-#if canImport(UIKit)
+#if canImport(UIKit) && !os(visionOS)
 import UIKit
 
 /// Observes every offset, including restoration and programmatic scrolling, without
