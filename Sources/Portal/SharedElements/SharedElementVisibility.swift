@@ -34,7 +34,10 @@ final class SharedElementVisibility {
             visibility = nil
         }
 
-        isolated deinit { visibility?.release() }
+        deinit {
+            guard let visibility else { return }
+            performPresentationCleanup { visibility.release() }
+        }
     }
 }
 #endif

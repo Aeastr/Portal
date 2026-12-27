@@ -42,6 +42,8 @@ final class CollapsingHeaderScrollObserver: NSObject {
 
     @objc private func dragChanged() { onDrag?(); onChange?() }
 
+    // Detach explicitly when changing scroll views. At destruction the KVO
+    // tokens invalidate automatically and the recognizer does not own its target.
     func detach() {
         observations.removeAll()
         scrollView?.panGestureRecognizer.removeTarget(self, action: #selector(dragChanged))
@@ -56,7 +58,5 @@ final class CollapsingHeaderScrollObserver: NSObject {
         }
         return nil
     }
-
-    isolated deinit { detach() }
 }
 #endif

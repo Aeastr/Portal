@@ -7,6 +7,28 @@ import XCTest
 @available(iOS 16.0, *)
 @MainActor
 final class SharedElementFlightTests: XCTestCase {
+    func testDroppingLastVisibilityLeaseRestoresViewImmediately() {
+        let view = UIView()
+        let visibility = SharedElementVisibility(view: view)
+        let first = visibility.hide()
+        withExtendedLifetime(visibility.hide()) {
+            first.release()
+            XCTAssertTrue(view.isHidden)
+        }
+        XCTAssertFalse(view.isHidden)
+    }
+
+    func testCleanupFromBackgroundRunsOnMainThread() async {
+        let completed = expectation(description: "Main thread cleanup")
+        DispatchQueue.global().async {
+            performPresentationCleanup {
+                XCTAssertTrue(Thread.isMainThread)
+                completed.fulfill()
+            }
+        }
+        await fulfillment(of: [completed], timeout: 2)
+    }
+
     func testForwardAndReturnUseOneOpaqueRepresentationOutsideNavigationContainer() {
         for returning in [false, true] {
             let (window, source, destination) = endpoints()
