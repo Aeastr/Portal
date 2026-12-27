@@ -85,7 +85,7 @@ Sharing how you used AI and what worked well is welcome, but entirely optional.
 
 ## Development Setup
 
-Use Xcode 27.1 or later for iOS builds. The package manifest uses Swift tools 6.2.
+Use Xcode 27.2 or later for iOS builds. The package manifest uses Swift tools 6.2.
 Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
 
 Open `Package.swift` to work on the library. Open the example project to run the

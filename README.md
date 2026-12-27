@@ -13,7 +13,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
   <img src="https://img.shields.io/badge/macOS-15%2B-007AFF?style=flat" alt="Lift and shared elements support macOS 15 or later">
-  <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
+  <img src="https://img.shields.io/badge/Xcode-27.2%2B-007AFF?style=flat" alt="Xcode 27.2 or later for iOS builds">
   <br>
   <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=main&amp;event=push&amp;label=Release" alt="Release branch (main) CI for iOS and macOS"></a>
   <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Adev+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=dev&amp;event=push&amp;label=Dev" alt="Development branch CI for iOS and macOS"></a>
@@ -37,7 +37,7 @@ and enter `dev` in Xcode, or use this dependency in `Package.swift`:
 Update the package in Xcode or run `swift package update Portal` to pick up
 the latest [development changes](CONTRIBUTING.md#testing-with-dev).
 
-Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK.
+Link the **Portal** product and add `import Portal`. Build with Xcode 27.2 or later for the iOS 27.2 SDK.
 
 The package declares iOS 12 and macOS 10.15 as its minimums. Apps targeting earlier versions than a component requires can guard its use with `#available`. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
 
