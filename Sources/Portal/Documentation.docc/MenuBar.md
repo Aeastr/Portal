@@ -2,7 +2,7 @@
 
 Move artwork from a status item into your own AppKit panel on macOS 15 or later.
 
-Keep the status item and panel in your app. Portal only needs two SwiftUI views, one namespace, and a transition value. The [Now Playing example](https://github.com/Aeastr/Portal/tree/dev/Experimental/MenuBar) also demonstrates scrubbing, switching tracks, and a custom selection highlight.
+Keep the status item and panel in your app. Portal only needs two SwiftUI views, one namespace, and a transition value. The [Now Playing example](https://github.com/Aeastr/Portal/tree/main/Examples/MenuBar) also demonstrates scrubbing, switching tracks, and a custom selection highlight.
 
 ## Start with a standard status item
 

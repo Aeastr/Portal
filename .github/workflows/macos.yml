@@ -29,12 +29,12 @@ jobs:
       - name: Run macOS and shared tests
         run: swift test
       - name: Build the Mac Lift example
-        run: Experimental/MacLift/run.sh --build
+        run: Examples/MacLift/run.sh --build
       - name: Build the menu bar example with a compatible SDK
         run: |
           sdk="$(xcrun --sdk macosx --show-sdk-version)"
           if (( ${sdk%%.*} >= 27 )); then
-            Experimental/MenuBar/run.sh --build
+            Examples/MenuBar/run.sh --build
           else
             echo "::notice::The glass menu bar demo requires the macOS 27 SDK."
           fi

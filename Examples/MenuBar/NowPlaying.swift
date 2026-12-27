@@ -109,7 +109,6 @@ struct Cover: View {
     }
 }
 
-// Spring parameters measured in the iOS 27.1 NowPlayingUI animation archives.
 // Keep the outgoing glyph quicker than the one springing into place.
 private enum TransportMotion {
     static let enter = Animation.interpolatingSpring(mass: 2, stiffness: 300, damping: 30)
@@ -123,7 +122,7 @@ private struct TransportPress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background {
-                Circle().fill(.white.opacity(configuration.isPressed ? 0.12 : 0))
+                Circle().fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0))
                     .frame(width: 52, height: 52)
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.9 : 1)
@@ -132,17 +131,16 @@ private struct TransportPress: ButtonStyle {
     }
 }
 
-struct PlayPauseGlyph: View {
+private struct PlayPauseGlyph: View {
     let playing: Bool
-    var speed = 1.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private func glyph(_ symbol: String, visible: Bool, fade: Animation) -> some View {
         Image(systemName: symbol).resizable().scaledToFit()
             .scaleEffect(visible || reduceMotion ? 1 : 0)
-            .animation((visible ? TransportMotion.enter : TransportMotion.exit).speed(speed), value: visible)
+            .animation((visible ? TransportMotion.enter : TransportMotion.exit), value: visible)
             .opacity(visible ? 1 : 0)
-            .animation(reduceMotion ? .linear(duration: 0.1) : (visible ? fade : TransportMotion.exit).speed(speed), value: visible)
+            .animation(reduceMotion ? .linear(duration: 0.1) : (visible ? fade : TransportMotion.exit), value: visible)
     }
 
     var body: some View {
@@ -154,18 +152,15 @@ struct PlayPauseGlyph: View {
     }
 }
 
-struct SkipGlyph: View {
+private struct SkipGlyph: View {
     let direction: CGFloat
     let step: Int
-    var speed = 1.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // Four persistent layers cycle through left, right, waiting and exiting.
-        // Convert the archive's 48-unit pitch to this panel's arrow width.
         ZStack {
             ForEach(0..<4, id: \.self) { i in
-                // Layer order in the archive is left, right, waiting, exiting.
                 // Rotate right → exiting → waiting → left → right.
                 let slot = [[0, 1, 2, 3], [1, 3, 0, 2], [3, 2, 1, 0], [2, 0, 3, 1]][step % 4][i]
                 let x = [-26.0, 22, step % 4 == 0 ? -50 : -60, 70][slot]
@@ -174,11 +169,11 @@ struct SkipGlyph: View {
                 Image(systemName: "play.fill").resizable()
                     .frame(width: PlayerLayout.arrowWidth, height: PlayerLayout.arrowHeight)
                     .scaleEffect(slot < 2 ? 1 : 0)
-                    .animation(reduceMotion ? nil : (slot == 3 ? TransportMotion.exit : TransportMotion.enter).speed(speed), value: slot)
+                    .animation(reduceMotion ? nil : (slot == 3 ? TransportMotion.exit : TransportMotion.enter), value: slot)
                     .opacity(slot < 2 ? 1 : 0)
-                    .animation(reduceMotion ? nil : (slot == 3 ? TransportMotion.exit : opacity).speed(speed), value: slot)
+                    .animation(reduceMotion ? nil : (slot == 3 ? TransportMotion.exit : opacity), value: slot)
                     .offset(x: (x + 2) * PlayerLayout.arrowWidth / 48)
-                    .animation(reduceMotion ? nil : TransportMotion.enter.speed(speed), value: slot)
+                    .animation(reduceMotion ? nil : TransportMotion.enter, value: slot)
             }
         }
         .scaleEffect(x: direction * 1.006, y: 1.046)
@@ -186,7 +181,7 @@ struct SkipGlyph: View {
 }
 
 // Let both secondary controls pick up the glass beneath them.
-private let secondaryControl = Color.white.opacity(0.5)
+private let secondaryControl = Color.primary.opacity(0.5)
 
 // Measured from the full glass reference at 3×, relative to its top edge.
 enum PlayerLayout {
@@ -201,10 +196,9 @@ enum PlayerLayout {
     static let playSize = 100.0 / 3
 }
 
-struct FavoriteGlyph: View {
+private struct FavoriteGlyph: View {
     let selected: Bool
     let pulse: Int
-    var speed = 1.0
 
     // Sample each layer on the same clock. Delays are relative to the tap,
     // so an interrupted burst cannot fire a delayed change on another track.
@@ -243,7 +237,7 @@ struct FavoriteGlyph: View {
                 }
             } keyframes: { _ in
                 MoveKeyframe(0)
-                LinearKeyframe(1.51, duration: 1.51 / speed)
+                LinearKeyframe(1.51, duration: 1.51)
             }
             .scaleEffect(1.012)
     }
@@ -320,12 +314,18 @@ private struct PlayerLabel: View {
     }
 }
 
+// Explicit ink keeps Core Text masks legible in an inactive panel, too.
+private func playerSecondaryInk(_ scheme: ColorScheme) -> Color {
+    scheme == .dark ? Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60) : .black.opacity(0.62)
+}
+
 struct TrackMetadata: View {
+    @Environment(\.colorScheme) private var scheme
     let song: Player.Song
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PlayerLabel(song.title, weight: .semibold).foregroundStyle(Color.white)
-            PlayerLabel(song.artist).foregroundStyle(Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60))
+            PlayerLabel(song.title, weight: .semibold).foregroundStyle(scheme == .dark ? Color.white : .black)
+            PlayerLabel(song.artist).foregroundStyle(playerSecondaryInk(scheme))
         }
     }
 }
@@ -357,23 +357,22 @@ struct PlaybackBars: View {
 }
 
 struct NowPlaying: View {
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var dragging = false
     @State private var previous = 0
     @State private var next = 0
     @State private var pulse = 0
     let scene: Scene
-    private let primary = Color.white
-    private let secondary = Color(red: 0.92, green: 0.92, blue: 0.96).opacity(0.60)
 
     private var scrubber: some View {
         let player = scene.player
         let elapsed = Int(player.elapsed)
         return HStack(spacing: 0) {
             PlayerLabel(clockText(elapsed), time: true).offset(y: -0.5).frame(width: 40, alignment: .trailing)
-            Capsule().fill(.white.opacity(0.14))
+            Capsule().fill(Color.primary.opacity(0.14))
                 .overlay(alignment: .leading) {
-                    Rectangle().fill(dragging ? .white : secondary)
+                    Rectangle().fill(dragging ? Color.primary : playerSecondaryInk(scheme))
                             .frame(width: PlayerLayout.railWidth * player.elapsed / player.duration)
                 }
                 .clipShape(Capsule()).frame(width: PlayerLayout.railWidth, height: dragging && !reduceMotion ? 13 : 7)
@@ -400,7 +399,7 @@ struct NowPlaying: View {
                 .padding(.horizontal, 8)
             PlayerLabel("−" + clockText(player.song.duration - elapsed), time: true).offset(x: 0.5, y: -0.5).frame(width: 48, alignment: .leading)
         }
-        .foregroundStyle(secondary).frame(width: PlayerLayout.width, height: 26)
+        .foregroundStyle(playerSecondaryInk(scheme)).frame(width: PlayerLayout.width, height: 26)
     }
 
     private func transport<Glyph: View>(_ label: String, _ width: Double, _ height: Double,
@@ -408,7 +407,7 @@ struct NowPlaying: View {
                                         @ViewBuilder glyph: () -> Glyph) -> some View {
         Button(action: action) {
             glyph().frame(width: width, height: height)
-                .foregroundStyle(muted ? secondaryControl : primary)
+                .foregroundStyle(muted ? secondaryControl : .primary)
                 .frame(width: PlayerLayout.width / 5, height: 52).contentShape(Rectangle())
         }.buttonStyle(TransportPress()).accessibilityLabel(label).help(label)
     }
@@ -468,7 +467,7 @@ struct NowPlaying: View {
                 } else if player.lyrics {
                     ForEach(Array(player.song.lines.enumerated()), id: \.offset) { i, line in
                         Text(line).font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(i == Int(player.elapsed / player.duration * 4) ? .white : .white.opacity(0.55))
+                            .foregroundStyle(i == Int(player.elapsed / player.duration * 4) ? Color.primary : .secondary)
                     }
                 } else {
                     ForEach(player.songs.indices, id: \.self) { i in

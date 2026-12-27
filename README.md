@@ -25,7 +25,7 @@ Add Portal with Swift Package Manager:
 .package(url: "https://github.com/Aeastr/Portal.git", from: "7.0.0")
 ```
 
-To try changes from all published Portal branches together, choose **Branch**
+To try changes integrated for the next release, choose **Branch**
 and enter `dev` in Xcode, or use this dependency in `Package.swift`:
 
 ```swift
@@ -49,7 +49,7 @@ Upgrading from 6.1? Replace the separate products with `Portal`, then update you
 | [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
 | [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
 
-[Mac examples](Experimental/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
+[Mac examples](Examples/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ## Lift
 
@@ -103,7 +103,7 @@ https://github.com/user-attachments/assets/d6240e43-b1f1-4802-9fa2-ee01effa3636
 
 Move album artwork from a menu bar item into a panel and back. Mark the artwork in both views with the same ID and namespace, then drive `.sharedElementTransition(progress:in:)` with the panel’s animation or a trackpad gesture.
 
-[Menu bar guide →](Sources/Portal/Documentation.docc/MenuBar.md) · [Now Playing, Assistant, and Focus Timer examples →](Experimental/MenuBar)
+[Menu bar guide →](Sources/Portal/Documentation.docc/MenuBar.md) · [Now Playing, Assistant, and Focus Timer examples →](Examples/MenuBar)
 
 ## Collapsing headers
 

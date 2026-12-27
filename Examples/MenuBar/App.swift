@@ -88,7 +88,6 @@ private struct GlyphProbe: NSViewRepresentable {
         // Keep the shadow behind the menu bar so adjacent items still receive clicks.
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
         panel.collectionBehavior.insert(.canJoinAllSpaces)
-        panel.appearance = NSAppearance(named: .darkAqua)
         if !checking, let name = UserDefaults.standard.string(forKey: "example"),
            let saved = Example(rawValue: name) { scene.example = saved }
         scene.choose = { [weak self] in self?.choose($0) }
@@ -163,7 +162,8 @@ private struct GlyphProbe: NSViewRepresentable {
     }
 
     func refreshIcon() {
-        let view = SharedGlyph(scene: scene, handoff: Handoff(), inline: true).frame(width: 20, height: 19)
+        let view = SharedGlyph(scene: scene, handoff: Handoff(), sourceTint: scene.sourceTint, inline: true)
+            .frame(width: 20, height: 19)
         let renderer = ImageRenderer(content: view)
         renderer.scale = item.button?.window?.backingScaleFactor ?? 1
         icon = renderer.nsImage!

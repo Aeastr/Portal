@@ -1,3 +1,4 @@
+<!-- Most PRs target dev. Direct PRs to main are welcome for standalone changes. -->
 <!-- Starting template: adapt prompts and sections to the project and change; remove anything irrelevant. -->
 
 ## Change

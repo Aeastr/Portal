@@ -44,13 +44,20 @@ struct Dial: View {
     let size: Double
     let reveal: Double
     let scale: Double
+    let sourceTint: Color
     static let accent = Color(red: 1, green: 0.65, blue: 0.29)
+
+    static func labelColor(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? accent : Color(red: 0.60, green: 0.25, blue: 0.02)
+    }
+
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let stroke = (2 + 5 * reveal) / scale
         let detail = min(1, max(0, (reveal - 0.25) / 0.35))
         ZStack {
-            Circle().strokeBorder(.white.opacity(0.18), lineWidth: stroke)
+            Circle().strokeBorder(Color.primary.opacity(0.18), lineWidth: stroke)
             Circle().inset(by: stroke / 2).trim(from: 0, to: timer.fraction)
                 .stroke(AngularGradient(colors: [.yellow, Self.accent, .orange, Self.accent], center: .center),
                         style: StrokeStyle(lineWidth: stroke, lineCap: .round))
@@ -59,7 +66,7 @@ struct Dial: View {
                 context.translateBy(x: size / 2, y: size / 2)
                 for i in 0..<60 {
                     let tick = CGRect(x: -0.6, y: -size * 0.426, width: 1.2, height: i % 5 == 0 ? 7 : 3)
-                    context.fill(Path(tick), with: .color(.white.opacity(i % 5 == 0 ? 0.75 : 0.28)))
+                    context.fill(Path(tick), with: .color(Color.primary.opacity(i % 5 == 0 ? 0.75 : 0.28)))
                     context.rotate(by: .degrees(6))
                 }
             }.opacity(reveal)
@@ -69,12 +76,13 @@ struct Dial: View {
                 Text(timer.running ? "FOCUSING" : timer.remaining == 0 ? "COMPLETE" :
                         timer.remaining < Double(timer.duration) ? "PAUSED" : "FOCUS")
                     .font(.system(size: size * 0.054, weight: .semibold)).tracking(size * 0.009)
-                    .foregroundStyle(Self.accent)
+                    .foregroundStyle(Self.labelColor(scheme))
             }.opacity(detail)
             Image(systemName: timer.running ? "pause.fill" : timer.remaining == 0 ? "checkmark" : "timer")
                 .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(sourceTint)
                 .scaleEffect((8 + 26 * reveal) / (34 * scale)).opacity(1 - detail)
-        }.foregroundStyle(.white).frame(width: size, height: size)
+        }.foregroundStyle(.primary).frame(width: size, height: size)
     }
 }
 
@@ -92,6 +100,7 @@ enum FocusLayout {
 }
 
 struct Focus: View {
+    @Environment(\.colorScheme) private var scheme
     let scene: Scene
     var body: some View {
         let timer = scene.timer
@@ -104,9 +113,9 @@ struct Focus: View {
                     } label: {
                         Text("\(minutes) min").font(.system(size: 12, weight: .medium))
                             .frame(maxWidth: .infinity).frame(height: FocusLayout.presetHeight)
-                            .background(timer.duration == minutes * 60 ? Dial.accent.opacity(0.25) : .white.opacity(0.07),
+                            .background(timer.duration == minutes * 60 ? Dial.accent.opacity(0.25) : Color.primary.opacity(0.07),
                                         in: Capsule())
-                            .foregroundStyle(timer.duration == minutes * 60 ? Dial.accent : .white)
+                            .foregroundStyle(timer.duration == minutes * 60 ? Dial.labelColor(scheme) : .primary)
                     }.disabled(timer.running)
                 }
             }.frame(width: FocusLayout.controlsWidth)
@@ -130,18 +139,18 @@ struct Focus: View {
             VStack(spacing: 14) {
                 Divider()
                 if timer.completed.isEmpty {
-                    Image(systemName: "checkmark.circle.dotted").font(.system(size: 32)).foregroundStyle(Dial.accent)
+                    Image(systemName: "checkmark.circle.dotted").font(.system(size: 32)).foregroundStyle(Dial.labelColor(scheme))
                     Text("No completed sessions").font(.headline)
                     Text("Finish a timer to log your first session.").foregroundStyle(.secondary)
                 } else {
                     HStack {
                         Text("Recent sessions").font(.headline)
                         Spacer()
-                        Text("\(timer.completed.reduce(0) { $0 + $1.duration } / 60) min total").foregroundStyle(Dial.accent)
+                        Text("\(timer.completed.reduce(0) { $0 + $1.duration } / 60) min total").foregroundStyle(Dial.labelColor(scheme))
                     }
                     ForEach(timer.completed.prefix(4)) { session in
                         HStack {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Dial.accent)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Dial.labelColor(scheme))
                             Text("\(session.duration / 60) min")
                             Spacer()
                             Text(session.date, style: .time).foregroundStyle(.secondary)
