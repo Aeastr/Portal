@@ -12,8 +12,10 @@ final class LiftTabBarGeometryTests: XCTestCase {
         surface.frame.origin = CGPoint(x: 20, y: 30)
         let bar = UITabBar(frame: CGRect(x: 0, y: 820, width: 800, height: 80))
         window.addSubview(bar)
+        // UIKit can replace the requested height with the platform's standard bar height.
+        XCTAssertGreaterThan(bar.bounds.height, 0)
         XCTAssertEqual(LiftTabBarGeometry.frames(in: surface, window: window),
-                       [CGRect(x: -20, y: 790, width: 800, height: 80)])
+                       [CGRect(x: -20, y: 790, width: 800, height: bar.bounds.height)])
     }
 
     func testSemanticTabGroupUsesItsOwnBoundsInsteadOfTheWholeEdge() {
