@@ -117,12 +117,15 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
     private let scroll = WheelScrollView()
     #if !os(visionOS)
     private let backdrop = ExampleWheelBackdrop()
+    private let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
+    private let neighborColor = UIColor.secondaryLabel
+    #else
+    private let neighborColor = UIColor.white.withAlphaComponent(0.72)
     #endif
     var compact = false
     let caption = UILabel()
     private let capsule = UIView()
     private var progress: CGFloat = 0
-    private let material = UIVisualEffectView(effect: UIBlurEffect(style: .systemThinMaterial))
     private let highlight = UIView()
     private let strip = UIView()
     private let fade = CAGradientLayer()
@@ -170,23 +173,26 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         clipsToBounds = false
         capsule.clipsToBounds = true
         #if os(visionOS)
-        // The window already supplies the backdrop. A feathered iOS cover gets
-        // clipped to the host's rectangle as it moves out of the window plane.
+        // System fills change appearance between the window and the lift layer.
+        // A plain translucent fill also respects the selection's corner radius.
+        capsule.backgroundColor = UIColor.white.withAlphaComponent(0.16)
+        highlight.backgroundColor = UIColor.white.withAlphaComponent(0.25)
         highlight.clipsToBounds = true
         tintColor = .white
+        caption.textColor = UIColor.white.withAlphaComponent(0.78)
         #else
         addSubview(backdrop)
+        capsule.addSubview(material)
+        material.isUserInteractionEnabled = false
+        highlight.backgroundColor = .tertiarySystemFill
         #endif
         addSubview(capsule)
         addSubview(caption)
         caption.isUserInteractionEnabled = false
         caption.isAccessibilityElement = false
         caption.textAlignment = .center
-        capsule.addSubview(material)
-        material.isUserInteractionEnabled = false
         capsule.addSubview(highlight)
         highlight.isUserInteractionEnabled = false
-        highlight.backgroundColor = .tertiarySystemFill
         capsule.addSubview(strip)
         strip.isUserInteractionEnabled = false
         strip.layer.mask = fade
@@ -205,7 +211,7 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         for label in labels {
             strip.addSubview(label)
             label.font = .monospacedDigitSystemFont(ofSize: 20, weight: .regular)
-            label.textColor = .secondaryLabel
+            label.textColor = neighborColor
             label.textAlignment = .center
         }
         scroll.vertical = vertical
@@ -274,7 +280,9 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         capsule.transform = CGAffineTransform(scaleX: geometry.capsuleScale, y: geometry.capsuleScale)
         layoutCaptionAndBackdrop(geometry)
         capsule.layer.cornerRadius = min(capsule.bounds.width, capsule.bounds.height) / 2
+        #if !os(visionOS)
         material.frame = capsule.bounds
+        #endif
         // The invisible scroll view keeps a stable viewport and content offset while
         // the visible capsule grows. Its pan recognizer never gets replaced.
         if extent == 0 {
@@ -308,8 +316,8 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
                                  y: capsule.center.y + geometry.captionCenter.y)
         caption.transform = CGAffineTransform(scaleX: geometry.captionScale, y: geometry.captionScale)
         caption.font = progress >= 0.5 ? expandedFont : restingFont
-        caption.textColor = progress >= 0.5 ? .label : .secondaryLabel
         #if !os(visionOS)
+        caption.textColor = progress >= 0.5 ? .label : .secondaryLabel
         let expandedCapsuleSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
         let end = ExampleWheelGeometry(title: caption.text ?? "", vertical: vertical, progress: 1, compact: compact, traits: traitCollection)
         backdrop.update(capsule: capsule.frame, title: caption.isHidden ? .null : caption.frame,
@@ -442,7 +450,7 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
                          width: bounds.width, height: height)
                 : CGRect(x: bounds.midX + displacement - widths[i] / 2, y: 0, width: widths[i], height: bounds.height)
             labels[slot].font = .monospacedDigitSystemFont(ofSize: 20, weight: i == index ? .bold : .regular)
-            labels[slot].textColor = i == index ? .tintColor : .secondaryLabel
+            labels[slot].textColor = i == index ? .tintColor : neighborColor
             labels[slot].text = String(range.lowerBound + i)
             labels[slot].frame = frame
         }
