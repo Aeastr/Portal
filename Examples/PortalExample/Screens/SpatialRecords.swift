@@ -116,6 +116,9 @@ private struct RecordLibrary: View {
     private var gain: some View {
         Lift(isPresented: $lifted) {
             ExampleWheel("Level", value: $level, isExpanded: $lifted, vertical: false)
+                // Keep the translucent wheel off the window plane even at rest.
+                // At zero depth visionOS blends its fills differently after reparenting.
+                .offset(z: 1)
         }
         .liftPlacement(.source(anchor: .center))
         .fixedSize()
