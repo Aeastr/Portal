@@ -100,7 +100,7 @@ var body: some View {
 
 ### visionOS
 
-In a window, apply `.liftDepth(24)` to a Lift or `.sharedElementDepth(.arc(32))` to a pair’s common ancestor. Use `.liftOrnament` to move controls to a window edge and `LiftVolume` to present a separate 3D scene.
+In a window, apply `.liftDepth(24)` to a Lift or `.sharedElementDepth(.arc(32))` to a pair’s common ancestor. Use `.liftOrnament` to move controls to a window edge.
 
 [Spatial presentations](Sources/Portal/Documentation.docc/SpatialPresentations.md) · [Record shelf example](Examples/PortalExample/README.md#visionos-record-shelf)
 

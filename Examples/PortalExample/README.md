@@ -8,10 +8,9 @@ scheme, and select an iPhone running iOS 16 or later or Apple Vision Pro running
 [SpatialRecords.swift](Screens/SpatialRecords.swift) uses the same album artwork as the iOS example.
 Select a record, then try these interactions.
 
-- Tap or drag the **Level** wheel. The same numbered strip widens as it lifts. Scroll the wheel, then tap outside and check that the selection stays centered as it contracts.
+- Tap or drag the **Level** wheel. The same numbered strip widens as it lifts. Scroll the wheel, then tap outside and check that the selection stays centered as it contracts. The selection should stay rounded and the numbers should keep the same contrast when the wheel returns.
 - Use **Show cover** and **Return** or scrub the artwork slider in both directions. Check the midpoint from an angle. With Reduce Motion enabled, the cover switches endpoints.
 - Start the silent playback timer in the bottom ornament. Check that it stays below the window as you resize it and keeps running while you adjust the wheel.
-- Choose **Inspect vinyl**, drag the record to rotate it, and close the volume with its system control. Check the source button resets. Try two different albums and close them independently.
 
 Build without a headset from the repository root.
 

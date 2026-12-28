@@ -1,26 +1,18 @@
 #if os(visionOS)
 import Portal
-import RealityKit
 import SwiftUI
 
 @main
 struct SpatialRecordsApp: App {
-    @StateObject private var records = LiftVolume<Album>(id: "record")
-
-    var body: some SwiftUI.Scene {
+    var body: some Scene {
         WindowGroup {
-            RecordLibrary(records: records)
+            RecordLibrary()
         }
         .defaultSize(width: 900, height: 540)
-
-        records.scene { album in
-            Vinyl(album: album)
-        }
-        .defaultSize(width: 0.46, height: 0.46, depth: 0.42, in: .meters)
     }
 }
 
-private enum Album: String, CaseIterable, Codable {
+private enum Album: String, CaseIterable {
     case blue = "Blue Hour"
     case focus = "Soft Focus"
     case afterimage = "Afterimage"
@@ -35,15 +27,6 @@ private enum Album: String, CaseIterable, Codable {
         }
     }
 
-    var color: UIColor {
-        switch self {
-        case .blue: .systemCyan
-        case .focus: .systemPink
-        case .afterimage: .systemOrange
-        case .still: .systemMint
-        }
-    }
-
     func cover(_ side: CGFloat) -> some View {
         Image("Album" + rawValue.replacingOccurrences(of: " ", with: ""))
             .resizable()
@@ -54,7 +37,6 @@ private enum Album: String, CaseIterable, Codable {
 }
 
 private struct RecordLibrary: View {
-    @ObservedObject var records: LiftVolume<Album>
     @Namespace private var artwork
     @State private var selected = Album.blue
     @State private var progress: CGFloat = 0
@@ -99,30 +81,18 @@ private struct RecordLibrary: View {
                 .frame(width: 320)
                 VStack(spacing: 16) {
                     ZStack {
-                        if records.isPresented(selected) {
-                            Label("Vinyl open", systemImage: "cube")
-                        } else if progress == 0 {
+                        if progress == 0 {
                             Image(systemName: "opticaldisc")
                                 .font(.system(size: 110)).foregroundStyle(.tertiary)
                         }
-                        records.source(for: selected) {
-                            selected.cover(260)
-                                .sharedElementDestination(id: selected, in: artwork)
-                        }
+                        selected.cover(260)
+                            .sharedElementDestination(id: selected, in: artwork)
                     }
-                    HStack {
-                        Button(progress == 0 ? "Show cover" : "Return") {
-                            withAnimation(.easeInOut(duration: 0.65)) { progress = progress == 0 ? 1 : 0 }
-                        }
-                        .disabled(records.isPresented(selected))
-                        records.button(for: selected) { open in
-                            Label(open ? "Close vinyl" : "Inspect vinyl", systemImage: "cube")
-                        }
-                        .disabled(progress > 0 && progress < 1)
+                    Button(progress == 0 ? "Show cover" : "Return") {
+                        withAnimation(.easeInOut(duration: 0.65)) { progress = progress == 0 ? 1 : 0 }
                     }
                     Slider(value: $progress)
                         .accessibilityLabel("Artwork transition")
-                        .disabled(records.isPresented(selected))
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -167,40 +137,6 @@ private struct RecordLibrary: View {
             ProgressView(value: Double(elapsed), total: 240).frame(width: 140)
             Text(String(format: "%d:%02d", elapsed / 60, elapsed % 60)).monospacedDigit()
         }
-    }
-}
-
-private struct Vinyl: View {
-    let album: Album
-    @State private var angle = 0.0
-    @GestureState private var drag = CGSize.zero
-
-    var body: some View {
-        RealityView { content in
-            let record = Entity()
-            @MainActor func disc(radius: Float, height: Float, color: UIColor, position: SIMD3<Float> = .zero) {
-                let material = SimpleMaterial(color: color, roughness: 0.32, isMetallic: false)
-                let part = ModelEntity(mesh: .generateCylinder(height: height, radius: radius), materials: [material])
-                part.position = position
-                record.addChild(part)
-            }
-            disc(radius: 0.15, height: 0.004, color: .init(white: 0.09, alpha: 1))
-            disc(radius: 0.051, height: 0.005, color: album.color)
-            disc(radius: 0.005, height: 0.006, color: .black)
-            disc(radius: 0.009, height: 0.006, color: .white, position: [0, 0, -0.03])
-            record.orientation = simd_quatf(angle: .pi / 2, axis: [1, 0, 0])
-            record.generateCollisionShapes(recursive: true)
-            record.components.set(InputTargetComponent())
-            record.components.set(HoverEffectComponent())
-            content.add(record)
-        }
-        .rotation3DEffect(.degrees(angle + drag.width * 0.4), axis: (0, 1, 0))
-        .rotation3DEffect(.degrees(-drag.height * 0.3), axis: (1, 0, 0))
-        .gesture(DragGesture().targetedToAnyEntity()
-            .updating($drag) { value, state, _ in state = value.translation }
-            .onEnded { value in angle += value.translation.width * 0.4 })
-        .accessibilityLabel("\(album.rawValue) vinyl")
-        .accessibilityAdjustableAction { direction in angle += direction == .increment ? 30 : -30 }
     }
 }
 #endif

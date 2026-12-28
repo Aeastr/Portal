@@ -4,7 +4,7 @@ Declare one live piece of content and change its presentation with a binding.
 
 On macOS 15+, `Lift(isPresented: $expanded)` stays inside the window. Use `Lift(isPresented: $expanded, boundary: .screen)` to let the same control extend beyond the window in a child panel. The source keeps its layout footprint. For two independently laid-out views use <doc:SharedElements>.
 
-On visionOS 2+, see <doc:SpatialPresentations> for window depth, ornaments and volumes.
+On visionOS 2+, see <doc:SpatialPresentations> for window depth and ornaments.
 
 ## iOS placement and dismissal
 

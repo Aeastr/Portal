@@ -1,6 +1,6 @@
 # Spatial presentations
 
-Lift a live control within a window, pin controls to its edge, or open a separate volume on visionOS 2 and later.
+Lift a live control, move artwork along an arc, or pin controls to a window edge on visionOS 2 and later.
 
 ## Lift a control in depth
 
@@ -59,31 +59,3 @@ PlayerControls(player: player, pinned: $pinned)
 ```
 
 The native ornament follows the window. The inline view keeps its space and stops receiving input and accessibility focus while pinned. The two views have separate identities. Store edits and playback state in a shared model and include a control that clears the binding. Attach the modifier to a persistent view so the ornament survives scrolling.
-
-## Inspect an object in a volume
-
-```swift
-@main
-struct Gallery: App {
-    @StateObject private var objects = LiftVolume<String>(id: "object")
-
-    var body: some Scene {
-        WindowGroup {
-            VStack {
-                objects.source(for: "Chair") { Image("ChairThumbnail") }
-                objects.button(for: "Chair") { open in
-                    Text(open ? "Close chair" : "Inspect chair")
-                }
-            }
-        }
-
-        objects.scene { name in
-            Model3D(named: name)
-        }
-        .defaultSize(width: 1, height: 1, depth: 1, in: .meters)
-    }
-}
-```
-
-Import SwiftUI, RealityKit and Portal. Supply the thumbnail and model assets in the app and enable multiple scenes.
-Use a stable Codable, Hashable value for each object. The source lifts and fades when its volume appears, leaving the layout slot intact. Keep the button outside the source. The button observes the volume’s appearance and disappearance, including system dismissal and restoration. The system owns window positioning and the transition between scenes. Keep app data above the scenes and pass an identifier to select it. An in-window shared element cannot fly across this boundary.

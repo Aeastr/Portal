@@ -23,21 +23,4 @@ final class SpatialMotionTests: XCTestCase {
             XCTAssertEqual(SpatialMotion.arc(32, progress: progress, reduceMotion: false), 0)
         }
     }
-
-    #if os(visionOS)
-    @MainActor
-    func testVolumeRestorationAndOverlappingLifetimes() {
-        let volume = LiftVolume<String>(id: "record")
-        let first = UUID()
-        let second = UUID()
-        XCTAssertFalse(volume.isPresented("Blue"))
-        volume.register("Blue", token: first)
-        volume.register("Blue", token: second)
-        volume.unregister(first)
-        XCTAssertTrue(volume.isPresented("Blue"))
-        XCTAssertFalse(volume.isPresented("Gold"))
-        volume.unregister(second)
-        XCTAssertFalse(volume.isPresented("Blue"))
-    }
-    #endif
 }
