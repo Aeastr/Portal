@@ -233,7 +233,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = icon;
 				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=xr*]" = "";
-				"EXCLUDED_SOURCE_FILE_NAMES[sdk=xr*]" = "icon.icon PortalExampleApp.swift CollapsingHeader*.swift Example*.swift Lift*.swift SharedElement*.swift ToolbarProfile*.swift";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=xr*]" = "icon.icon PortalExampleApp.swift CollapsingHeader*.swift ExampleDate*.swift ExampleHint.swift ExampleLayout.swift Lift*.swift SharedElement*.swift ToolbarProfile*.swift";
 				XROS_DEPLOYMENT_TARGET = 2.0;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;
@@ -266,7 +266,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = icon;
 				"ASSETCATALOG_COMPILER_APPICON_NAME[sdk=xr*]" = "";
-				"EXCLUDED_SOURCE_FILE_NAMES[sdk=xr*]" = "icon.icon PortalExampleApp.swift CollapsingHeader*.swift Example*.swift Lift*.swift SharedElement*.swift ToolbarProfile*.swift";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=xr*]" = "icon.icon PortalExampleApp.swift CollapsingHeader*.swift ExampleDate*.swift ExampleHint.swift ExampleLayout.swift Lift*.swift SharedElement*.swift ToolbarProfile*.swift";
 				XROS_DEPLOYMENT_TARGET = 2.0;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_STYLE = Automatic;

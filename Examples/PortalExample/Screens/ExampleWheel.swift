@@ -109,7 +109,9 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
     private let range: ClosedRange<Int>
     private let vertical: Bool
     private let scroll = WheelScrollView()
+    #if !os(visionOS)
     private let backdrop = ExampleWheelBackdrop()
+    #endif
     var compact = false
     let caption = UILabel()
     private let capsule = UIView()
@@ -119,8 +121,10 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
     private let strip = UIView()
     private let fade = CAGradientLayer()
     private let labels = (0..<9).map { _ in UILabel() }
+    #if !os(visionOS)
     private let feedback = UISelectionFeedbackGenerator()
     private let openingFeedback = UIImpactFeedbackGenerator(style: .soft)
+    #endif
     private lazy var press = UILongPressGestureRecognizer(target: self, action: #selector(track(_:)))
     private var centers: [CGFloat] = []
     private var widths: [CGFloat] = []
@@ -159,7 +163,14 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         super.init(frame: .zero)
         clipsToBounds = false
         capsule.clipsToBounds = true
+        #if os(visionOS)
+        // The window already supplies the backdrop. A feathered iOS cover gets
+        // clipped to the host's rectangle as it moves out of the window plane.
+        highlight.clipsToBounds = true
+        tintColor = .white
+        #else
         addSubview(backdrop)
+        #endif
         addSubview(capsule)
         addSubview(caption)
         caption.isUserInteractionEnabled = false
@@ -228,7 +239,9 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
             offset = centers[index]
             configuring = false
         }
+        #if !os(visionOS)
         if changed && expanded { openingFeedback.impactOccurred(); feedback.prepare() }
+        #endif
         let wasEditing = editor != nil
         if !expanded { endEntry() }
         let next = min(max(value, range.lowerBound), range.upperBound) - range.lowerBound
@@ -282,7 +295,6 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         let metrics = UIFontMetrics(forTextStyle: .subheadline)
         let restingFont = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .medium), compatibleWith: traitCollection)
         let expandedFont = metrics.scaledFont(for: .systemFont(ofSize: 15, weight: .semibold), compatibleWith: traitCollection)
-        let expandedCapsuleSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
         caption.isHidden = (caption.text ?? "").isEmpty
         caption.alpha = compact ? progress : 1
         caption.bounds.size = geometry.captionSize
@@ -291,12 +303,15 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         caption.transform = CGAffineTransform(scaleX: geometry.captionScale, y: geometry.captionScale)
         caption.font = progress >= 0.5 ? expandedFont : restingFont
         caption.textColor = progress >= 0.5 ? .label : .secondaryLabel
+        #if !os(visionOS)
+        let expandedCapsuleSize = CGSize(width: vertical ? 70 : 318, height: vertical ? 318 : 70)
         let end = ExampleWheelGeometry(title: caption.text ?? "", vertical: vertical, progress: 1, compact: compact, traits: traitCollection)
         backdrop.update(capsule: capsule.frame, title: caption.isHidden ? .null : caption.frame,
                         expandedCapsule: CGSize(width: expandedCapsuleSize.width * 1.05,
                                                 height: expandedCapsuleSize.height * 1.05),
                         expandedTitle: CGSize(width: end.captionSize.width * 1.1, height: end.captionSize.height * 1.1),
                         progress: progress)
+        #endif
     }
 
     func findEnclosingScrollView() {
@@ -340,10 +355,16 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
     }
 
     private func updateEdge(_ point: CGPoint) {
+        #if os(visionOS)
+        guard let window else { return }
+        let position = vertical ? point.y : point.x
+        let limits = window.bounds
+        #else
         guard let window, let screen = window.windowScene?.screen else { return }
         let screenPoint = window.convert(point, to: screen.coordinateSpace)
         let position = vertical ? screenPoint.y : screenPoint.x
         let limits = screen.coordinateSpace.bounds
+        #endif
         let lower = vertical ? limits.minY : limits.minX
         let upper = vertical ? limits.maxY : limits.maxX
         let next = position <= lower + 12 ? 1 : position >= upper - 12 ? -1 : 0
@@ -430,7 +451,9 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         let next = nearest(offset)
         if next != index {
             index = next
+            #if !os(visionOS)
             if expanded { feedback.selectionChanged() }
+            #endif
             accessibilityValue = String(range.lowerBound + index)
             onChange?(range.lowerBound + index)
         }
@@ -552,11 +575,16 @@ final class ExampleWheelView: UIView, UIScrollViewDelegate, UIGestureRecognizerD
         field.keyboardType = .numberPad
         field.delegate = self
         field.accessibilityLabel = accessibilityLabel
+        #if os(visionOS)
+        field.returnKeyType = .done
+        field.addTarget(self, action: #selector(finishEntry), for: .editingDidEndOnExit)
+        #else
         let toolbar = UIToolbar()
         toolbar.items = [UIBarButtonItem(systemItem: .flexibleSpace),
                          UIBarButtonItem(title: "Done", style: .done, target: self, action: #selector(finishEntry))]
         toolbar.sizeToFit()
         field.inputAccessoryView = toolbar
+        #endif
         editor = field
         capsule.addSubview(field)
         isAccessibilityElement = false

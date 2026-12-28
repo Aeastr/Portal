@@ -11,7 +11,7 @@ struct SpatialRecordsApp: App {
         WindowGroup {
             RecordLibrary(records: records)
         }
-        .defaultSize(width: 900, height: 620)
+        .defaultSize(width: 900, height: 540)
 
         records.scene { album in
             Vinyl(album: album)
@@ -59,17 +59,17 @@ private struct RecordLibrary: View {
     @State private var selected = Album.blue
     @State private var progress: CGFloat = 0
     @State private var lifted = false
-    @State private var pinned = false
-    @State private var level = 65.0
+    @State private var level = 65
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var playing = false
     @State private var elapsed = 0
 
     var body: some View {
         VStack(spacing: 20) {
-            HStack {
+            HStack(spacing: 36) {
                 Text("Record shelf").font(.largeTitle.bold())
-                Spacer()
-                gain
+                    .frame(width: 320, alignment: .leading)
+                gain.frame(maxWidth: .infinity)
             }
             HStack(spacing: 36) {
                 VStack(spacing: 10) {
@@ -128,14 +128,13 @@ private struct RecordLibrary: View {
             }
             .sharedElementTransition(progress: progress, in: artwork)
             .sharedElementDepth(.arc(32))
-
-            transport
-                .liftOrnament(isPresented: $pinned) {
-                    transport.padding(14).glassBackgroundEffect(in: .capsule)
-                }
         }
         .padding(36)
-        .frame(minWidth: 840, minHeight: 600)
+        .frame(minWidth: 840, minHeight: 540)
+        .ornament(attachmentAnchor: .scene(.bottom), contentAlignment: .top) {
+            transport.padding(14).glassBackgroundEffect(in: .capsule)
+                .padding(.top, 14)
+        }
         .task(id: playing) {
             while playing && !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -146,21 +145,12 @@ private struct RecordLibrary: View {
 
     private var gain: some View {
         Lift(isPresented: $lifted) {
-            VStack {
-                Button { lifted.toggle() } label: {
-                    Label(lifted ? "Done" : "Level \(Int(level))", systemImage: "slider.horizontal.3")
-                }
-                if lifted {
-                    Slider(value: $level, in: 0...100).accessibilityLabel("Level")
-                }
-            }
-            .padding(lifted ? 20 : 0)
-            .frame(width: lifted ? 320 : 162)
-            .glassBackgroundEffect(in: .rect(cornerRadius: 30), displayMode: lifted ? .always : .never)
+            ExampleWheel("Level", value: $level, isExpanded: $lifted, vertical: false)
         }
+        .liftPlacement(.source(anchor: .center))
         .liftDepth(24)
         .liftDismissal(.outsideInteraction)
-        .animation(.smooth, value: lifted)
+        .animation(reduceMotion ? nil : ExampleWheelGeometry.spring(opening: lifted), value: lifted)
     }
 
     private var transport: some View {
@@ -173,7 +163,6 @@ private struct RecordLibrary: View {
             .labelStyle(.iconOnly)
             ProgressView(value: Double(elapsed), total: 240).frame(width: 140)
             Text(String(format: "%d:%02d", elapsed / 60, elapsed % 60)).monospacedDigit()
-            Button(pinned ? "Dock" : "Pin below") { pinned.toggle() }
         }
     }
 }
