@@ -51,7 +51,8 @@ public struct Lift<Content: View>: View {
         #else
         let progress: CGFloat = isPresented ? 1 : 0
         #if os(visionOS)
-        let presentedContent = content.offset(z: SpatialMotion.elevation(depth, presented: isPresented, reduceMotion: reduceMotion))
+        let elevation = SpatialMotion.elevation(depth, presented: isPresented, reduceMotion: reduceMotion)
+        let presentedContent = content.modifier(LiftElevation(points: elevation))
         #else
         let presentedContent = content
         #endif

@@ -68,7 +68,13 @@ private struct WheelRepresentable: UIViewRepresentable {
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: ExampleWheelView, context: Context) -> CGSize? {
+        #if os(visionOS)
+        // The spatial compositor clips UIKit to its proposed size immediately.
+        // Keep the drawing surface fixed while the capsule animates inside it.
+        uiView.measuredSize(expanded: true)
+        #else
         uiView.measuredSize(expanded: isExpanded)
+        #endif
     }
 
     static func dismantleUIView(_ view: ExampleWheelView, coordinator: ()) {

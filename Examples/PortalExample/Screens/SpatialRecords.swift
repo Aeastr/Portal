@@ -148,6 +148,9 @@ private struct RecordLibrary: View {
             ExampleWheel("Level", value: $level, isExpanded: $lifted, vertical: false)
         }
         .liftPlacement(.source(anchor: .center))
+        .fixedSize()
+        .frame(height: ExampleWheelGeometry(title: "Level", vertical: false, progress: 0).size.height)
+        .liftFade(.never)
         .liftDepth(24)
         .liftDismissal(.outsideInteraction)
         .animation(reduceMotion ? nil : ExampleWheelGeometry.spring(opening: lifted), value: lifted)

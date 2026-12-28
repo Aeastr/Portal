@@ -13,6 +13,26 @@ public enum SharedElementDepth: Sendable, Equatable {
     }
 }
 
+// Keep the inline depth through the first measurement after reparenting.
+// Otherwise visionOS commits the final z offset before the resize starts.
+struct LiftElevation: ViewModifier {
+    let points: CGFloat
+    @State private var displayed: CGFloat = 0
+    @Environment(\.portalLiftAnimation) private var animation
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.offset(z: displayed)
+            .onChange(of: points, initial: true) { _, target in
+                withAnimation(reduceMotion ? nil : animation) { displayed = target }
+            }
+    }
+}
+
+private enum LiftAnimationKey: EnvironmentKey {
+    static let defaultValue: Animation? = nil
+}
+
 private enum LiftDepthKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
@@ -22,6 +42,11 @@ private enum FlightDepthKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var portalLiftAnimation: Animation? {
+        get { self[LiftAnimationKey.self] }
+        set { self[LiftAnimationKey.self] = newValue }
+    }
+
     var portalLiftDepth: CGFloat {
         get { self[LiftDepthKey.self] }
         set { self[LiftDepthKey.self] = newValue }

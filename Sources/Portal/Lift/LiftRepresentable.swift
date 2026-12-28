@@ -19,6 +19,9 @@ struct LiftRepresentable<Content: View>: UIViewRepresentable {
         let controller = view.controller
         var environment = context.environment
         environment.liftGeometry = controller.geometry
+        #if os(visionOS)
+        environment.portalLiftAnimation = context.transaction.disablesAnimations ? nil : context.transaction.animation
+        #endif
         controller.configure(
             content: HostedContentRoot(content: content, environment: environment,
                                        transaction: context.transaction),
