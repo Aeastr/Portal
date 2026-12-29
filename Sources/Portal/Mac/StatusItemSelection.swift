@@ -9,6 +9,7 @@ import AppKit
     private let slot = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                                backing: .buffered, defer: false)
     private let slotButton = SlotButton()
+    private let indicator = NSImageView()
     private let glyph = StatusGlyphContainer()
     private let selection = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
     private let capsule = NSView()
@@ -81,6 +82,12 @@ import AppKit
         }
         slotButton.setAccessibilityElement(false)
         slot.contentView = slotButton
+        // Only the native button is mirrored onto other menu bars.
+        indicator.frame = slotButton.bounds
+        indicator.autoresizingMask = [.width, .height]
+        indicator.imageScaling = .scaleNone
+        indicator.setAccessibilityElement(false)
+        slotButton.addSubview(indicator)
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(sync), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -122,6 +129,14 @@ import AppKit
         applyImage()
     }
 
+    /// Overlay a selection indicator only on the display hosting the slot.
+    /// Pass nil when the artwork returns to the button.
+    public func setIndicatorImage(_ image: NSImage?) {
+        let changedPresence = (indicator.image == nil) != (image == nil)
+        indicator.image = image
+        if changedPresence { applyImage() }
+    }
+
     /// Exclude presses on this item from your panel's outside-click handling.
     public func contains(_ event: NSEvent) -> Bool {
         guard let window = event.window else { return false }
@@ -143,9 +158,28 @@ import AppKit
         guard let button = item.button else { return }
         let hosted = slot.isVisible && glyph.superview === button
         glyph.isHidden = !hosted
-        guard let fallback else { return }
-        let image = hosted && contentOnly ? placeholder : fallback
+        guard let fallback else { updateCapsule(coverImage: false); return }
+        // The live source leaves every copy of the button during a handoff.
+        // Keep its static image underneath the local selection for other displays.
+        let mirrored = indicator.image != nil && NSScreen.screensHaveSeparateSpaces && NSScreen.screens.count > 1
+        let image = hosted && contentOnly && !mirrored ? placeholder : fallback
         if button.image !== image { button.image = image }
+        updateCapsule(coverImage: mirrored && hosted && contentOnly)
+    }
+
+    private func updateCapsule(coverImage: Bool) {
+        let dark = slot.appearance?.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let tint = dark ? NSColor.white : NSColor.black
+        indicator.contentTintColor = tint
+        let contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let amount: CGFloat = contrast ? 0.3 : 0.15
+        if coverImage {
+            // An opaque background keeps the mirrored artwork out of the chevron.
+            let base = NSColor(white: dark ? 0.16 : 0.98, alpha: 1)
+            capsule.layer?.backgroundColor = base.blended(withFraction: amount, of: tint)?.cgColor
+        } else {
+            capsule.layer?.backgroundColor = tint.withAlphaComponent(amount).cgColor
+        }
     }
 
     private func observe(_ window: NSWindow?) {
@@ -193,10 +227,6 @@ import AppKit
         if selection.frame != canvas { selection.setFrame(canvas, display: false) }
         capsule.frame = layout.highlight.offsetBy(dx: -canvas.minX, dy: -canvas.minY)
         capsule.layer?.cornerRadius = min(capsule.bounds.width, capsule.bounds.height) / 2
-        let dark = button.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let tint = dark ? NSColor.white : NSColor.black
-        let contrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
-        capsule.layer?.backgroundColor = tint.withAlphaComponent(contrast ? 0.3 : 0.15).cgColor
         if !slot.isVisible { slot.orderFrontRegardless() }
         applyImage()
         updateSelection()
