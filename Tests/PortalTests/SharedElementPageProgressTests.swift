@@ -173,6 +173,34 @@ final class SharedElementPageProgressTests: XCTestCase {
         XCTAssertEqual(settling, 0.5, accuracy: 0.000001)
     }
 
+    func testQuickReleaseKeepsFullTravelWhenPresentationStartsAtRest() throws {
+        var page = SharedElementPageProgress(startFrame: frame(x: 0))
+        let samples = [(model: 186.4, visible: 0.0, dragging: true),
+                       (model: 186.4, visible: 100.0, dragging: false),
+                       (model: 466.0, visible: 150.0, dragging: false)]
+        for sample in samples {
+            let progress = try XCTUnwrap(page.sample(modelFrame: frame(x: sample.model), visibleFrame: frame(x: sample.visible),
+                                                     isInteractive: sample.dragging, percentComplete: 0.4))
+            XCTAssertEqual(progress, sample.visible / 466, accuracy: 0.000001)
+            XCTAssertEqual(try XCTUnwrap(page.endFrame).minX, 466, accuracy: 0.000001)
+        }
+    }
+
+    func testPartialScrubCanBeConfirmedOnRelease() throws {
+        let start = frame(x: 0)
+        let end = start.offsetBy(dx: 0, dy: 200)
+        let paused = start.offsetBy(dx: 0, dy: 80)
+        var page = SharedElementPageProgress(startFrame: start)
+        _ = page.sample(modelFrame: end, visibleFrame: paused, isInteractive: true, percentComplete: 0.4)
+        let released = try XCTUnwrap(page.sample(modelFrame: end, visibleFrame: paused,
+                                                 isInteractive: false, percentComplete: 0.4))
+        XCTAssertEqual(released, 0.4, accuracy: 0.000001)
+        XCTAssertEqual(page.endFrame, end)
+        let returning = try XCTUnwrap(page.sample(modelFrame: start, visibleFrame: start.offsetBy(dx: 0, dy: 20),
+                                                  isInteractive: false, percentComplete: 0.4))
+        XCTAssertEqual(returning, 0.1, accuracy: 0.000001)
+    }
+
     // iOS 27 rounds the model to a pixel, so a tiny advance can leave it in place.
     func testRoundedModelThatFollowsTheFingerKeepsItsRecoveredTravel() throws {
         let start = CGRect(x: 0, y: 0, width: 402, height: 874)

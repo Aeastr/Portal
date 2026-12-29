@@ -52,17 +52,20 @@ struct SharedElementPageProgress {
                 endFrame = PresentationGeometry.interpolate(from: startFrame, to: first.model,
                                                             progress: 1 / first.percentComplete)
                 unconfirmed = nil
-            } else if !isInteractive {
-                // A page already farther along than a scrub of this model
-                // would allow was following the finger. Keep its full travel
-                // even if the model lags the release by a frame.
-                if first.visibleDistance <= travel * first.percentComplete + 0.5 {
-                    endFrame = first.model
-                }
-            } else if expected > 1 || isPausedScrub(model: first.model, visible: visibleFrame,
-                                                     percentComplete: percentComplete) {
+            } else if (isInteractive && expected > 1) ||
+                        isPausedScrub(model: first.model, visible: visibleFrame,
+                                      percentComplete: isInteractive ? percentComplete : first.percentComplete) {
                 endFrame = first.model
                 unconfirmed = nil
+            } else if !isInteractive {
+                // A spring can release with the presentation still at rest
+                // and the model still at the last drag position. Keep the
+                // recovered travel unless the page has cleared its starting
+                // bounds or the visible frame confirms a paused scrub.
+                let overlap = startFrame.intersection(first.model)
+                if overlap.isEmpty, first.visibleDistance <= travel * first.percentComplete + 0.5 {
+                    endFrame = first.model
+                }
             } else {
                 previousVisibleFrame = visibleFrame
             }
