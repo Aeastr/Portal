@@ -433,13 +433,14 @@ final class SharedElementFlight {
         completion?(cancelled)
     }
 
-    isolated deinit {
-        pendingHandoff?.cancel()
-        nativeTransition?.removeSampleObserver(id: entryID)
-        progress.finish()
-        for lease in hiddenEndpoints { lease.release() }
-        progressView.removeFromSuperview()
-        layer?.remove(id: entryID)
+    deinit {
+        performPresentationCleanup { [nativeTransition, entryID, progress, hiddenEndpoints, progressView, layer] in
+            nativeTransition?.removeSampleObserver(id: entryID)
+            progress.finish()
+            for lease in hiddenEndpoints { lease.release() }
+            progressView.removeFromSuperview()
+            layer?.remove(id: entryID)
+        }
     }
 }
 

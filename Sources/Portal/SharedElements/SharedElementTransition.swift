@@ -416,6 +416,8 @@ final class SharedElementTransition {
         }
     }
 
-    isolated deinit { probe.removeFromSuperview() }
+    deinit {
+        performPresentationCleanup { [probe] in probe.removeFromSuperview() }
+    }
 }
 #endif

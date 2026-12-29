@@ -71,9 +71,21 @@ If you have an idea for a new feature or enhancement:
 
 5. Push and select `dev` as the PR base for most changes. See [Branch Strategy](#branch-strategy) for other targets.
 
+## AI-Assisted Contributions
+
+You're welcome to use AI tools when contributing to Portal. Please review
+what you submit. You should be able to explain why the change works or show
+how you verified it with tests or hands-on checks.
+
+In your PR, describe what you checked, what you observed, and anything
+you're still unsure about. For example, if you fixed a transition glitch,
+include the steps you used to reproduce it and what happened after the fix.
+
+Sharing how you used AI and what worked well is welcome, but entirely optional.
+
 ## Development Setup
 
-Use Xcode 27.1 or later for iOS builds. The package manifest uses Swift tools 6.2.
+Use Xcode 27.2 or later for iOS builds. The package manifest uses Swift tools 6.2.
 Lift and shared elements run on iOS/iPadOS 16+, and collapsing headers run on 18+.
 
 Open `Package.swift` to work on the library. Open the example project to run the
@@ -177,19 +189,25 @@ the tag and usage instructions.
 
 ### Choosing a Release Version
 
-Portal uses `MAJOR.MINOR.PATCH`. Compare all changes since the last stable
-tag with what apps using that release can build and do. Choose the largest
-bump required by any change and reset the numbers to its right to zero.
+Portal follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+(`MAJOR.MINOR.PATCH`). Review all changes since the last stable tag. Choose
+the largest bump required by any change and reset the numbers to its right
+to zero.
 
-| Bump | When to use it | Example from `7.0.0` |
+| Bump | When to use it | Example if the last release was `7.2.0` |
 | --- | --- | --- |
-| Major | Existing apps must change code or build settings to keep working, or a documented behavior becomes incompatible. | `8.0.0` removes a public modifier or raises the minimum supported iOS version. |
-| Minor | Apps gain a new capability while existing usage remains compatible. | `7.1.0` adds `.sharedElementFade(_:)` so apps can choose which endpoints fade. |
-| Patch | A fix restores expected behavior without adding a capability or requiring migration. | `7.0.1` fixes a cover landing in the wrong place after scrolling. |
+| Major | Existing apps must change code or build settings to keep working, or a documented behavior becomes incompatible. | Removing a public modifier or raising the minimum supported iOS version requires `8.0.0`. |
+| Minor | Portal adds a public API or capability while keeping existing usage compatible. | Adding a `Lift` initializer that passes geometry to the content closure requires `7.3.0`. |
+| Patch | Portal only fixes bugs, preserving the public API and existing usage. | Fixing the lag in shared elements during a back swipe qualifies for `7.2.1`. |
 
-A release containing both the fade modifier and the scrolling fix is `7.1.0`.
-A subsequent fix to that release would be `7.1.1`. Changes confined to docs,
-tests, examples or CI can wait for the next package release.
+Both minor and patch releases let existing apps upgrade without code changes.
+Even a convenience overload counts as a public API addition. In `7.2.0`,
+apps could already read `LiftGeometry` through `@Environment(\.liftGeometry)`.
+Accepting `geometry` directly in the closure adds a new way to call `Lift`,
+so a release containing both the overload and the back swipe fix is `7.3.0`.
+
+Changes confined to docs, tests, examples or CI can wait for the next
+package release.
 
 ### Official Releases
 
@@ -215,8 +233,13 @@ For regular PRs (bug fixes, features):
 
 ## Continuous Integration
 
-The macOS, SwiftLint and Build workflows target PRs to `dev`, `main` and
-`version/<major>`. When enabled, Tests follows a successful Build.
+CI and SwiftLint run on PRs to `dev`, `main` and `version/<major>`.
+CI also runs on pushes to `main` and `dev` and can be started manually.
+The README badges show the latest push checks for Release (`main`) and Dev
+(`dev`). Each requires both parallel jobs to pass. The iOS job runs
+`xcodebuild test` on a simulator and saves the test results. The macOS job
+runs `swift test -c release` and builds both Mac examples.
+
 Record local checks on release PRs.
 The Version Snapshot workflow creates a timestamped prerelease when a PR
 merges into a version branch.

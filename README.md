@@ -13,8 +13,10 @@
 <p align="center">
   <img src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-007AFF?style=flat" alt="Components support iOS and iPadOS 16 or later">
   <img src="https://img.shields.io/badge/macOS-15%2B-007AFF?style=flat" alt="Lift and shared elements support macOS 15 or later">
-  <img src="https://img.shields.io/badge/Xcode-27.1%2B-007AFF?style=flat" alt="Xcode 27.1 or later for iOS builds">
-  <a href="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml"><img src="https://github.com/Aeastr/Portal/actions/workflows/swift-lint.yml/badge.svg" alt="SwiftLint"></a>
+  <img src="https://img.shields.io/badge/Xcode-27.2%2B-007AFF?style=flat" alt="Xcode 27.2 or later for iOS builds">
+  <br>
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=main&amp;event=push&amp;label=Release" alt="Release branch (main) CI for iOS and macOS"></a>
+  <a href="https://github.com/Aeastr/Portal/actions/workflows/ci.yml?query=branch%3Adev+event%3Apush"><img src="https://img.shields.io/github/actions/workflow/status/Aeastr/Portal/ci.yml?branch=dev&amp;event=push&amp;label=Dev" alt="Development branch CI for iOS and macOS"></a>
 </p>
 
 ## Installation
@@ -35,7 +37,7 @@ and enter `dev` in Xcode, or use this dependency in `Package.swift`:
 Update the package in Xcode or run `swift package update Portal` to pick up
 the latest [development changes](CONTRIBUTING.md#testing-with-dev).
 
-Link the **Portal** product and add `import Portal`. Build with Xcode 27.1 or later for the iOS 27.1 SDK.
+Link the **Portal** product and add `import Portal`. Build with Xcode 27.2 or later for the iOS 27.2 SDK.
 
 The package declares iOS 12 and macOS 10.15 as its minimums. Apps targeting earlier versions than a component requires can guard its use with `#available`. [Compatibility details](Sources/Portal/Documentation.docc/Portal.md)
 
@@ -48,8 +50,6 @@ Upgrading from 6.1? Replace the separate products with `Portal`, then update you
 | [Lift](#lift) | Expand live content above its layout. | 16+ | 15+ |
 | [Shared elements](#shared-elements) | Transition matching views between screens. | 16+ | 15+ |
 | [Collapsing headers](#collapsing-headers) | Move scrolling headers into the navigation bar. | 18+ | — |
-
-[Mac examples](Examples/README.md) · [macOS menu bar](#macos-menu-bar) · [Custom transitions](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ## Lift
 
@@ -69,7 +69,7 @@ Lift(isPresented: $expanded) {
 .liftDismissal(.outsideInteraction)
 ```
 
-[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md)
+[Placement, dismissal, and more →](Sources/Portal/Documentation.docc/LiftingContent.md) · [Mac Lift example →](Examples/MacLift/README.md)
 
 ## Shared elements
 
@@ -95,7 +95,7 @@ var body: some View {
 }
 ```
 
-[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md)
+[Styling, sheets, and more →](Sources/Portal/Documentation.docc/SharedElements.md) · [Custom transitions →](Sources/Portal/Documentation.docc/SharedElements.md#drive-a-custom-transition)
 
 ### macOS menu bar
 
@@ -123,7 +123,7 @@ NavigationStack {
 ## Documentation
 
 - [Component guides and API reference](Sources/Portal/Documentation.docc/Portal.md) — build documentation in Xcode to browse the full reference.
-- [Example app](Examples/PortalExample/README.md)
+- [iOS example app](Examples/PortalExample/README.md) · [macOS examples](Examples/README.md#macos)
 - [Migrating from 6.1 to 7](Sources/Portal/Documentation.docc/MigratingFrom6.md)
 
 ## Contributing

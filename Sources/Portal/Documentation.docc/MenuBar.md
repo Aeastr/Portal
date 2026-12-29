@@ -74,4 +74,6 @@ Set `highlight.progress = reveal` on each animation or gesture update. Use the p
 
 The helper installs your view inside the native status button so macOS can show it on each menu bar. It places a transparent nonactivating panel over the status item and forwards presses to its button. A separate click-through window draws the highlight. Portal measures the status window and menu bar thickness, aligns the highlight to display pixels and updates it when the item moves. Set `onMove` to reposition your own panel.
 
+For an arrow that appears only on the display with the panel, call `highlight.setIndicatorImage(arrow)` and clear it with `highlight.setIndicatorImage(nil)` on dismissal. The indicator lives in the transparent panel, so AppKit never mirrors it to other menu bars.
+
 AppKit handles native menus and Command-drag. Call `sync()` after changing the item's menu, visibility or enabled state. Release the helper to return to standard button feedback.

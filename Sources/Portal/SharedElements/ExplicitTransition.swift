@@ -63,6 +63,7 @@ private struct ElementProgress: View, Animatable {
 #if os(macOS)
 private typealias DriverRepresentable = NSViewRepresentable
 #else
+@available(iOS 16, *)
 private typealias DriverRepresentable = UIViewRepresentable
 #endif
 

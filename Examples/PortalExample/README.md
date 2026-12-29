@@ -1,6 +1,6 @@
 # Portal Examples
 
-In Xcode 27.1 or later, open [PortalExample.xcworkspace](PortalExample.xcworkspace), choose the **PortalExample**
+In Xcode 27.2 or later, open [PortalExample.xcworkspace](PortalExample.xcworkspace), choose the **PortalExample**
 scheme, and select an iPhone running iOS 16 or later.
 
 ## Wheels

@@ -19,6 +19,16 @@ public struct Lift<Content: View>: View {
         self.boundary = boundary
     }
     #else
+    /// Builds content with the live geometry of its inline slot.
+    /// Query the geometry during layout or gesture handling as the lift moves.
+    public init<BodyContent: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping @MainActor (LiftGeometry) -> BodyContent
+    ) where Content == LiftGeometryReader<BodyContent> {
+        _isPresented = isPresented
+        self.content = LiftGeometryReader(content: content)
+    }
+
     @Environment(\.liftDismissal) private var dismissal
     @Environment(\.liftPlacement) private var placement
     @Environment(\.liftAvoidance) private var avoidance

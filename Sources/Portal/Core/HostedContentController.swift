@@ -146,22 +146,35 @@ final class PresentationDisplayLink {
         @objc func update() { tick?() }
     }
     private let target = Target()
-    private var link: CADisplayLink?
+    private var invalidate: (@MainActor @Sendable () -> Void)?
 
     func start(_ tick: @escaping () -> Void) {
-        guard link == nil else { return }
+        guard invalidate == nil else { return }
         target.tick = tick
         let link = CADisplayLink(target: target, selector: #selector(Target.update))
         link.add(to: .main, forMode: .common)
-        self.link = link
+        invalidate = { link.invalidate() }
     }
 
     func stop() {
-        link?.invalidate()
-        link = nil
+        invalidate?()
+        invalidate = nil
         target.tick = nil
     }
 
-    isolated deinit { link?.invalidate() }
+    deinit {
+        if let invalidate { performPresentationCleanup(invalidate) }
+    }
+}
+
+// Avoid the back-deployed isolated deinit runtime on iOS 18. Capture only
+// the resources being released, never the object being destroyed.
+@available(iOS 16.0, *)
+func performPresentationCleanup(_ cleanup: @escaping @MainActor @Sendable () -> Void) {
+    if Thread.isMainThread {
+        MainActor.assumeIsolated { cleanup() }
+    } else {
+        DispatchQueue.main.async(execute: cleanup)
+    }
 }
 #endif
