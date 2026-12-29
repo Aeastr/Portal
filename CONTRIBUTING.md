@@ -189,19 +189,25 @@ the tag and usage instructions.
 
 ### Choosing a Release Version
 
-Portal uses `MAJOR.MINOR.PATCH`. Compare all changes since the last stable
-tag with what apps using that release can build and do. Choose the largest
-bump required by any change and reset the numbers to its right to zero.
+Portal follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+(`MAJOR.MINOR.PATCH`). Review all changes since the last stable tag. Choose
+the largest bump required by any change and reset the numbers to its right
+to zero.
 
-| Bump | When to use it | Example from `7.0.0` |
+| Bump | When to use it | Example if the last release was `7.2.0` |
 | --- | --- | --- |
-| Major | Existing apps must change code or build settings to keep working, or a documented behavior becomes incompatible. | `8.0.0` removes a public modifier or raises the minimum supported iOS version. |
-| Minor | Apps gain a new capability while existing usage remains compatible. | `7.1.0` adds `.sharedElementFade(_:)` so apps can choose which endpoints fade. |
-| Patch | A fix restores expected behavior without adding a capability or requiring migration. | `7.0.1` fixes a cover landing in the wrong place after scrolling. |
+| Major | Existing apps must change code or build settings to keep working, or a documented behavior becomes incompatible. | Removing a public modifier or raising the minimum supported iOS version requires `8.0.0`. |
+| Minor | Portal adds a public API or capability while keeping existing usage compatible. | Adding a `Lift` initializer that passes geometry to the content closure requires `7.3.0`. |
+| Patch | Portal only fixes bugs, preserving the public API and existing usage. | Fixing the lag in shared elements during a back swipe qualifies for `7.2.1`. |
 
-A release containing both the fade modifier and the scrolling fix is `7.1.0`.
-A subsequent fix to that release would be `7.1.1`. Changes confined to docs,
-tests, examples or CI can wait for the next package release.
+Both minor and patch releases let existing apps upgrade without code changes.
+Even a convenience overload counts as a public API addition. In `7.2.0`,
+apps could already read `LiftGeometry` through `@Environment(\.liftGeometry)`.
+Accepting `geometry` directly in the closure adds a new way to call `Lift`,
+so a release containing both the overload and the back swipe fix is `7.3.0`.
+
+Changes confined to docs, tests, examples or CI can wait for the next
+package release.
 
 ### Official Releases
 
