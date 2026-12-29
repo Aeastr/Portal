@@ -66,7 +66,7 @@ private struct Avatar: View, Animatable {
     }
 
     // Render the symbol and gradient together so they scale as one image.
-    private static let artwork: Image = {
+    private static let artwork: Image = { @MainActor in
         let renderer = ImageRenderer(content:
             LinearGradient(colors: [.indigo, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing)
                 .overlay {
